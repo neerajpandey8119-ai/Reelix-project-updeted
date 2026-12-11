@@ -22,7 +22,17 @@
         }
       ],
       "expo-font",
-      "expo-status-bar"
+      "expo-status-bar",
+      "expo-video",
+      "expo-image",
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "Reelix needs access to your photos and videos so you can import them into a project.",
+          "savePhotosPermission": "Reelix saves your exported videos and photos to your gallery.",
+          "granularPermissions": ["photo", "video"]
+        }
+      ]
     ]
   }
 }

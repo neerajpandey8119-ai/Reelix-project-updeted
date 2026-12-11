@@ -4,7 +4,7 @@ Video editor for Android and iOS, with a companion website and admin panel.
 Built from the Reelix product & technical specification (Dec 2026) and the
 14-screen demo UI.
 
-**Current status: Phase 0 · Step 0 complete.**
+**Current status: Phase 0 · Step 1 complete (Home + media import).**
 
 ## Repo layout
 
@@ -37,6 +37,23 @@ npm run typecheck       # type-check all workspaces
 > must point at D:. Example before running npm commands:
 > `$env:npm_config_cache='D:\_tmp\npm-cache'; $env:TMP='D:\_tmp'; $env:TEMP='D:\_tmp'`
 
+## What Step 1 contains
+
+- Real Home: greeting + avatar, gradient New project hero, four quick tools,
+  recent drafts with duration/thumbnails, trending templates, bottom nav and a
+  live autosave indicator
+- Media picker: All / Videos / Photos tabs, newest-first gallery grid, ordered
+  multi-select with numbered badges and video durations, selection tray, total
+  project length, permission/empty/error states
+- Browse files through the system file picker (Android SAF / iOS Files) to reach
+  SD cards, USB drives and Downloads; imported files are copied into app storage
+- Draft creation from the ordered selection: sequential timeline clips (stills
+  default to 3 s), persisted `Draft.media[]`, and a success banner on Home
+- Draft store schema v2 with a migration for pre-Step-1 drafts
+
+Not in Step 1 (by design): timeline editing workspace and native playback
+(Step 2), native export (Step 4), AI, cloud, web editor.
+
 ## What Step 0 contains
 
 - npm-workspaces monorepo with the Expo app and the shared package
@@ -57,7 +74,7 @@ native playback (Step 2), native export (Step 4), AI, cloud, web editor.
 | Step | Scope |
 | ---- | ----- |
 | 0 ✅ | Monorepo, tokens, nav shell, mock auth, guest mode, autosave skeleton |
-| 1 | Home (drafts, quick tools) + media picker with SD/USB browse |
+| 1 ✅ | Home (drafts, quick tools) + media picker with SD/USB browse |
 | 2 | Timeline document + native playback module (ExoPlayer / AVPlayer) |
 | 3 | Editor timeline UI: trim, split, reorder, multi-track, undo/redo |
 | 4 | Native 1080p export + progress + save to gallery (benchmark on 3 GB device) |

@@ -1,7 +1,12 @@
 import { AppState, Platform } from 'react-native';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
-import type { Draft } from '@reelix/shared';
+import {
+  DEFAULT_IMAGE_DURATION_MS,
+  type Draft,
+  type MediaAsset,
+  type TimelineClip,
+} from '@reelix/shared';
 import { createDebouncedStorage } from '../storage/debouncedStorage';
 
 const AUTOSAVE_DELAY_MS = 1200;
@@ -19,6 +24,7 @@ function seedDrafts(): Draft[] {
     durationMs,
     createdAt: updatedAt - 86_400_000,
     updatedAt,
+    media: [],
     timeline: {
       version: 1,
       aspectRatio: '9:16',
@@ -33,17 +39,63 @@ function seedDrafts(): Draft[] {
   ];
 }
 
+/** Newest-first drafts used by Home and the picker. */
+export function sortDrafts(drafts: Draft[]): Draft[] {
+  return [...drafts].sort((a, b) => b.updatedAt - a.updatedAt);
+}
+
+/** Length a clip occupies on the timeline: full source (stills get 3s). */
+export function clipLength(asset: MediaAsset): number {
+  if (asset.kind === 'image') return DEFAULT_IMAGE_DURATION_MS;
+  return asset.durationMs > 0 ? asset.durationMs : DEFAULT_IMAGE_DURATION_MS;
+}
+
+/** Builds sequential video-track clips from imported media, in pick order. */
+export function buildTimelineClips(assets: MediaAsset[]): {
+  clips: TimelineClip[];
+  durationMs: number;
+} {
+  let cursor = 0;
+
+  const clips = assets.map((asset, index) => {
+    const length = clipLength(asset);
+    const clip: TimelineClip = {
+      id: `clip_${index}_${asset.id.slice(-8)}_${cursor}`,
+      assetId: asset.id,
+      track: 'video',
+      startMs: cursor,
+      endMs: cursor + length,
+      trimInMs: 0,
+      trimOutMs: length,
+    };
+    cursor += length;
+    return clip;
+  });
+
+  return { clips, durationMs: cursor };
+}
+
+function createId(): string {
+  return `draft_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+}
+
+interface CreateDraftInput {
+  title?: string;
+  assets: MediaAsset[];
+}
+
 interface DraftState {
   drafts: Draft[];
   hydrated: boolean;
-  simulateEdit: (id: string) => void;
+  createDraft: (input: CreateDraftInput) => Draft;
+  deleteDraft: (id: string) => void;
   resetDrafts: () => void;
 }
 
 /**
- * Local project drafts. In Step 1 the editor writes into `timeline`; for now
- * `simulateEdit` mutates a draft so the autosave pipeline can be exercised from
- * the Home screen (and verified across app restarts).
+ * Local project drafts. `createDraft` converts the ordered media selection into
+ * a versioned timeline, then Home lists it newest-first. Autosave is handled by
+ * the debounced storage adapter.
  */
 export const useDraftStore = create<DraftState>()(
   persist(
@@ -51,26 +103,55 @@ export const useDraftStore = create<DraftState>()(
       drafts: seedDrafts(),
       hydrated: false,
 
-      simulateEdit: (id) =>
-        set((state) => ({
-          drafts: state.drafts.map((draft) => {
-            if (draft.id !== id) return draft;
-            const durationMs = draft.durationMs + 5_000;
-            return {
-              ...draft,
-              durationMs,
-              updatedAt: Date.now(),
-              timeline: { ...draft.timeline, durationMs },
-            };
-          }),
-        })),
+      createDraft: ({ title, assets }) => {
+        const now = Date.now();
+        const { clips, durationMs } = buildTimelineClips(assets);
+
+        const draft: Draft = {
+          id: createId(),
+          title: title?.trim() || `Project ${new Date(now).toLocaleDateString()}`,
+          aspectRatio: '9:16',
+          durationMs,
+          createdAt: now,
+          updatedAt: now,
+          media: assets,
+          timeline: {
+            version: 1,
+            aspectRatio: '9:16',
+            durationMs,
+            clips,
+          },
+        };
+
+        set((state) => ({ drafts: [draft, ...state.drafts] }));
+        return draft;
+      },
+
+      deleteDraft: (id) =>
+        set((state) => ({ drafts: state.drafts.filter((draft) => draft.id !== id) })),
 
       resetDrafts: () => set({ drafts: seedDrafts() }),
     }),
     {
+      // Key kept from Step 0 so existing drafts migrate instead of being
+      // orphaned; the schema version is tracked by `version`, not the key.
       name: 'reelix.drafts.v1',
+      version: 2,
       storage: createJSONStorage(() => draftStorage),
       partialize: (state) => ({ drafts: state.drafts }),
+      migrate: (persisted, version) => {
+        const state = persisted as { drafts?: Draft[] } | undefined;
+        const drafts = state?.drafts ?? [];
+
+        if (version < 2) {
+          // v1 drafts predate media import; they have no source assets yet.
+          return {
+            drafts: drafts.map((draft) => ({ ...draft, media: draft.media ?? [] })),
+          };
+        }
+
+        return persisted as { drafts: Draft[] };
+      },
       onRehydrateStorage: () => (_state, error) => {
         if (error) console.warn('[drafts] rehydrate failed', error);
         // Setting `hydrated` also triggers the first debounced write, which

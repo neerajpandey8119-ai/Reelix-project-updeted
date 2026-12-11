@@ -4,6 +4,7 @@ import { colors } from '@reelix/shared';
 
 import { HomeScreen } from '../screens/HomeScreen';
 import { LoginScreen } from '../screens/LoginScreen';
+import { MediaPickerScreen } from '../screens/MediaPickerScreen';
 import { OnboardingScreen } from '../screens/OnboardingScreen';
 import { SignUpScreen } from '../screens/SignUpScreen';
 import { SplashScreen } from '../screens/SplashScreen';
@@ -55,6 +56,11 @@ export function RootNavigator() {
           name="Home"
           component={HomeScreen}
           options={{ animation: 'fade', gestureEnabled: false }}
+        />
+        <Stack.Screen
+          name="MediaPicker"
+          component={MediaPickerScreen}
+          options={{ animation: 'slide_from_bottom', presentation: 'modal' }}
         />
       </Stack.Navigator>
     </NavigationContainer>

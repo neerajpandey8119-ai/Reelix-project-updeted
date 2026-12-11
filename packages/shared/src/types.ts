@@ -7,6 +7,33 @@ export type AspectRatio = '9:16' | '16:9' | '1:1' | '4:5';
 
 export const ASPECT_RATIOS: AspectRatio[] = ['9:16', '16:9', '1:1', '4:5'];
 
+export type MediaKind = 'video' | 'image';
+
+/** Where the media came from: the device gallery or a file provider (SD/USB). */
+export type MediaSource = 'library' | 'files';
+
+/** A source clip/photo imported into a project. */
+export interface MediaAsset {
+  /** Stable id: media-library asset id, or the file URI for picker imports. */
+  id: string;
+  kind: MediaKind;
+  /** Playable/displayable URI. */
+  uri: string;
+  filename: string;
+  /** Source duration; 0 for stills. */
+  durationMs: number;
+  width: number;
+  height: number;
+  source: MediaSource;
+  /** Media-library identifier, used to re-resolve the URI on a later launch. */
+  libraryAssetId?: string;
+  createdAt?: number;
+  sizeBytes?: number;
+}
+
+/** Stills sit on the timeline for this long by default. */
+export const DEFAULT_IMAGE_DURATION_MS = 3_000;
+
 export type TrackKind = 'video' | 'overlay' | 'text' | 'audio';
 
 /** A clip placed on a track. Times are milliseconds on the project timeline. */
@@ -49,6 +76,8 @@ export interface Draft {
   aspectRatio: AspectRatio;
   durationMs: number;
   timeline: Timeline;
+  /** Source media imported into this project, in timeline order. */
+  media: MediaAsset[];
   createdAt: number;
   updatedAt: number;
 }
