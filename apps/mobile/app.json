@@ -1,0 +1,28 @@
+{
+  "expo": {
+    "name": "Reelix",
+    "slug": "reelix",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "scheme": "reelix",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#0A0A0F",
+    "ios": {
+      "bundleIdentifier": "app.reelix.mobile",
+      "supportsTablet": false
+    },
+    "android": {
+      "package": "app.reelix.mobile"
+    },
+    "plugins": [
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#0A0A0F"
+        }
+      ],
+      "expo-font",
+      "expo-status-bar"
+    ]
+  }
+}
