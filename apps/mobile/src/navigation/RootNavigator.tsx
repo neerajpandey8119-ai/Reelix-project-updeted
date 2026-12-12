@@ -2,6 +2,7 @@ import { DarkTheme, NavigationContainer, type Theme } from '@react-navigation/na
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { colors } from '@reelix/shared';
 
+import { EditorScreen } from '../screens/EditorScreen';
 import { HomeScreen } from '../screens/HomeScreen';
 import { LoginScreen } from '../screens/LoginScreen';
 import { MediaPickerScreen } from '../screens/MediaPickerScreen';
@@ -61,6 +62,11 @@ export function RootNavigator() {
           name="MediaPicker"
           component={MediaPickerScreen}
           options={{ animation: 'slide_from_bottom', presentation: 'modal' }}
+        />
+        <Stack.Screen
+          name="Editor"
+          component={EditorScreen}
+          options={{ animation: 'fade', gestureEnabled: false }}
         />
       </Stack.Navigator>
     </NavigationContainer>

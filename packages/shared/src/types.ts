@@ -36,6 +36,12 @@ export const DEFAULT_IMAGE_DURATION_MS = 3_000;
 
 export type TrackKind = 'video' | 'overlay' | 'text' | 'audio';
 
+export type FilterId = 'none' | 'warm' | 'cool' | 'mono' | 'vivid' | 'fade';
+export type CropMode = 'fit' | 'fill';
+export type TextFont = 'clean' | 'bold' | 'script' | 'serif';
+export type TextAnimation = 'none' | 'fade' | 'pop' | 'typewriter';
+export type TextAlign = 'left' | 'center' | 'right';
+
 /** A clip placed on a track. Times are milliseconds on the project timeline. */
 export interface TimelineClip {
   id: string;
@@ -49,6 +55,44 @@ export interface TimelineClip {
   trimInMs: number;
   /** Trim out-point inside the source asset. */
   trimOutMs: number;
+  /** Playback speed multiplier (1 = normal). Timeline length divides by this. */
+  speed?: number;
+  filter?: FilterId;
+  crop?: CropMode;
+}
+
+/** A styled text overlay on the text track. */
+export interface TimelineText {
+  id: string;
+  text: string;
+  startMs: number;
+  endMs: number;
+  font: TextFont;
+  color: string;
+  animation: TextAnimation;
+  align: TextAlign;
+  /** Anchor inside the frame, 0–1. */
+  x: number;
+  y: number;
+  /** Font size in points against a 390 pt-wide frame. */
+  fontSize: number;
+}
+
+/** A music/voice-over entry on the audio track. */
+export interface TimelineAudio {
+  id: string;
+  title: string;
+  artist: string;
+  source: 'library' | 'device';
+  /** Local file URI for device imports; library tracks resolve in the app. */
+  uri?: string;
+  startMs: number;
+  endMs: number;
+  trimInMs: number;
+  durationMs: number;
+  volume: number;
+  mood?: string;
+  pro?: boolean;
 }
 
 /** Versioned timeline document. Bump `version` when the shape changes. */
@@ -57,6 +101,9 @@ export interface Timeline {
   aspectRatio: AspectRatio;
   durationMs: number;
   clips: TimelineClip[];
+  /** Optional on older documents; treat a missing array as empty. */
+  texts?: TimelineText[];
+  audio?: TimelineAudio[];
 }
 
 export type PlanId = 'free' | 'monthly' | 'yearly' | 'lifetime';

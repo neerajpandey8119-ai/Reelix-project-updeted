@@ -121,3 +121,92 @@ Photos, ordered multi-select, total duration, SD card and USB browse).
   with the planned Step 2 behaviour instead of pretending to work.
 - Web editor/admin remain placeholders per the spec; `apps/web` is still the
   Step 0 shell.
+
+## 2026-12-11 — Phase 0 · Step 2 complete
+
+### Delivered
+
+- Shared timeline engine in `packages/shared/src/timeline.ts` (exported from the
+  package index):
+  - speed-aware clip length, gapless `reflowVideoClips`, `timelineDurationMs`
+  - trim, split at a time, duplicate, move by offset, remove, set speed/filter/
+    crop, text upsert/remove, music set/remove
+  - `active*` helpers for the playhead, and one `normalizeTimeline` used by the
+    draft store, editor commits and rehydration
+  - constants for minimum clip length, default text duration and speed bounds
+- Shared schema extended (still timeline version 1, all new fields optional):
+  `FilterId`, `CropMode`, `TextFont`, `TextAnimation`, `TextAlign`,
+  `TimelineText`, `TimelineAudio`, clip `speed`/`filter`/`crop`, timeline
+  `texts`/`audio`.
+- Editor screen (`Editor` route) with real preview playback:
+  - One `expo-video` player with a wall-clock playhead: plays/pauses, seeks,
+    loads the next clip on boundary crossings, handles stills and applies
+    playback rate. Drift is only corrected when it becomes visible.
+  - Aspect-ratio-aware stage with video/still display, fit/fill crop, filter
+    tint approximation, animated text overlays and tap-to-play.
+  - Transport bar with time, ±1 s nudge, play/pause and mute.
+- Multi-track timeline: ruler with tap-to-seek, scrolling filmstrip video track
+  (cached thumbnails), text track and music track, white playhead, auto-follow
+  during playback.
+- Editing tools:
+  - Split at the playhead (guarded to 0.3 s from either edge).
+  - Trim sheet with 0.5 s start/end steppers, move earlier/later, duplicate and
+    delete; trim/speed reflow the timeline automatically.
+  - Text sheet with live preview, four font styles, eight colours, 2/3/5 s
+    durations, top/middle/bottom position, alignment, size and entrance
+    animation (fade, pop, typewriter).
+  - Music sheet with search, moods, Pro flags and a mocked library; selection is
+    stored on the timeline as the soundtrack (no audio engine yet).
+  - Speed (0.25/0.5/1/1.5/2×), filters (warm/cool/mono/vivid/fade) and crop.
+  - Clip inspector for quick move/duplicate/delete; aspect-ratio picker.
+  - AI tools placeholder sheet that clearly labels Phase 2 scope.
+  - Undo/redo with 40-step history across every committed edit.
+- Draft store: `updateDraft` action, duration/aspect recompute, timeline
+  normalisation on rehydrate, and every editor commit auto-saved through the
+  existing debounced storage.
+- Entry points: media import now replaces the picker with the editor; tapping a
+  draft on Home opens the editor; the old “Step 2” summary alert is gone.
+
+### Verification
+
+| Check | Result |
+| ----- | ------ |
+| `npm run typecheck` (both workspaces) | pass |
+| `npx expo-doctor` | 20/20 checks pass |
+| `npx expo export --platform android` | pass, 4.1 MB Hermes bundle |
+
+### Manual smoke test (device / Expo Go)
+
+1. Home → **New project** → select two videos and a photo → **create project**:
+   the editor opens with the clips in pick order and the first frame visible.
+2. Press play: video clips play in sequence, the still holds for 3 s, the
+   playhead moves and the timeline auto-scrolls. Pause and tap the ruler to seek.
+3. Select a clip → **Split** near the playhead → two clips appear; use the
+   inspector arrows to reorder and the trash icon to delete. Undo/redo each step
+   from the header.
+4. **Trim** a clip with the steppers and apply: the clip and total duration
+   shrink, and the following clips close the gap.
+5. **Speed** a clip to 2×: it halves on the timeline; **Filters** tints the
+   preview; **Crop** toggles fit/fill.
+6. **Text**: type a title, switch fonts/colours/animations, change position and
+   duration — the preview updates live. Add a second title and tap it on the
+   text track to edit it.
+7. **Music**: search or filter by mood, pick a track; a music block appears on
+   the music track. Pro tracks show the mocked upgrade alert.
+8. Tap the title/aspect chip → change to 16:9 → the preview frame reshapes.
+9. Leave the editor and reopen the draft: all edits are restored; “Auto-saved”
+   is shown in the header.
+
+### Notes / follow-ups
+
+- Music is timeline state only in Step 2. Real audio playback/import needs the
+  native audio engine planned with export.
+- Filter previews are colour-tint approximations; the native exporter will apply
+  real LUTs.
+- Text positions use the named top/middle/bottom anchors; free drag is a
+  follow-up.
+- Reordering uses inspector arrows rather than drag; drag/zoom timeline polish
+  is Step 3.
+- Seeded demo drafts have no media, so they open on the editor's empty state.
+- Draft media still points at resolved file/`content://` URIs; durability across
+  permission changes remains a follow-up.

@@ -3,8 +3,12 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import {
   DEFAULT_IMAGE_DURATION_MS,
+  normalizeTimeline,
+  timelineDurationMs,
   type Draft,
   type MediaAsset,
+  type TextFont,
+  type Timeline,
   type TimelineClip,
 } from '@reelix/shared';
 import { createDebouncedStorage } from '../storage/debouncedStorage';
@@ -17,7 +21,13 @@ export const draftStorage = createDebouncedStorage(AUTOSAVE_DELAY_MS);
 function seedDrafts(): Draft[] {
   const now = Date.now();
 
-  const make = (id: string, title: string, durationMs: number, updatedAt: number): Draft => ({
+  const make = (
+    id: string,
+    title: string,
+    durationMs: number,
+    updatedAt: number,
+    style: { font: TextFont; color: string },
+  ): Draft => ({
     id,
     title,
     aspectRatio: '9:16',
@@ -30,12 +40,34 @@ function seedDrafts(): Draft[] {
       aspectRatio: '9:16',
       durationMs,
       clips: [],
+      texts: [
+        {
+          id: `text_${id}`,
+          text: title,
+          startMs: 0,
+          endMs: durationMs,
+          font: style.font,
+          color: style.color,
+          animation: 'none',
+          align: 'center',
+          x: 0.5,
+          y: 0.5,
+          fontSize: 32,
+        },
+      ],
+      audio: [],
     },
   });
 
   return [
-    make('draft_goa', 'Goa trip — teaser', 42_000, now - 2 * 3_600_000),
-    make('draft_birthday', 'Birthday reel', 27_000, now - 26 * 3_600_000),
+    make('draft_goa', 'Goa trip — teaser', 42_000, now - 2 * 3_600_000, {
+      font: 'bold',
+      color: '#FFFFFF',
+    }),
+    make('draft_birthday', 'Birthday reel', 27_000, now - 26 * 3_600_000, {
+      font: 'script',
+      color: '#FF8A3D',
+    }),
   ];
 }
 
@@ -84,10 +116,15 @@ interface CreateDraftInput {
   assets: MediaAsset[];
 }
 
+export type DraftPatch = Partial<
+  Pick<Draft, 'title' | 'aspectRatio' | 'timeline' | 'media' | 'durationMs'>
+>;
+
 interface DraftState {
   drafts: Draft[];
   hydrated: boolean;
   createDraft: (input: CreateDraftInput) => Draft;
+  updateDraft: (id: string, patch: DraftPatch) => void;
   deleteDraft: (id: string) => void;
   resetDrafts: () => void;
 }
@@ -106,26 +143,49 @@ export const useDraftStore = create<DraftState>()(
       createDraft: ({ title, assets }) => {
         const now = Date.now();
         const { clips, durationMs } = buildTimelineClips(assets);
+        const timeline = normalizeTimeline({
+          version: 1,
+          aspectRatio: '9:16',
+          durationMs,
+          clips,
+          texts: [],
+          audio: [],
+        });
 
         const draft: Draft = {
           id: createId(),
           title: title?.trim() || `Project ${new Date(now).toLocaleDateString()}`,
-          aspectRatio: '9:16',
-          durationMs,
+          aspectRatio: timeline.aspectRatio,
+          durationMs: timeline.durationMs,
           createdAt: now,
           updatedAt: now,
           media: assets,
-          timeline: {
-            version: 1,
-            aspectRatio: '9:16',
-            durationMs,
-            clips,
-          },
+          timeline,
         };
 
         set((state) => ({ drafts: [draft, ...state.drafts] }));
         return draft;
       },
+
+      updateDraft: (id, patch) =>
+        set((state) => ({
+          drafts: state.drafts.map((draft) => {
+            if (draft.id !== id) return draft;
+
+            const timeline: Timeline = patch.timeline
+              ? normalizeTimeline(patch.timeline)
+              : draft.timeline;
+
+            return {
+              ...draft,
+              ...patch,
+              timeline,
+              aspectRatio: patch.aspectRatio ?? timeline.aspectRatio ?? draft.aspectRatio,
+              durationMs: timelineDurationMs(timeline),
+              updatedAt: Date.now(),
+            };
+          }),
+        })),
 
       deleteDraft: (id) =>
         set((state) => ({ drafts: state.drafts.filter((draft) => draft.id !== id) })),
@@ -154,9 +214,18 @@ export const useDraftStore = create<DraftState>()(
       },
       onRehydrateStorage: () => (_state, error) => {
         if (error) console.warn('[drafts] rehydrate failed', error);
+
+        // Step 1 timelines predate text/audio tracks; normalise once so the
+        // editor can assume a gapless video track and arrays that exist.
+        const drafts = useDraftStore.getState().drafts.map((draft) => ({
+          ...draft,
+          media: draft.media ?? [],
+          timeline: normalizeTimeline(draft.timeline),
+        }));
+
         // Setting `hydrated` also triggers the first debounced write, which
         // persists the seeded drafts on a fresh install.
-        useDraftStore.setState({ hydrated: true });
+        useDraftStore.setState({ hydrated: true, drafts });
       },
     },
   ),

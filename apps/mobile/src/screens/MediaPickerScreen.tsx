@@ -202,7 +202,7 @@ export function MediaPickerScreen({ navigation }: Props) {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(
         () => undefined,
       );
-      navigation.navigate('Home', { createdDraftId: draft.id });
+      navigation.replace('Editor', { draftId: draft.id });
     } catch (createError) {
       console.warn('[picker] draft creation failed', createError);
       Alert.alert('Could not create project', 'Please try again.');

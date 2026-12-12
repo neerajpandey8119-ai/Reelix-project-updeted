@@ -75,20 +75,9 @@ export function HomeScreen({ navigation, route }: Props) {
   const openPicker = () => navigation.navigate('MediaPicker');
 
   const comingSoon = (feature: string) =>
-    Alert.alert(feature, 'This tool is part of the Phase 0 UI. Editing lands in Step 2.');
+    Alert.alert(feature, 'This tool is part of the Phase 0 UI and opens in a later step.');
 
-  const openDraft = (id: string) => {
-    const draft = drafts.find((item) => item.id === id);
-    if (!draft) return;
-    Alert.alert(
-      draft.title,
-      `${formatDuration(draft.durationMs)} · ${draft.timeline.clips.length} clips on the timeline.\n\nThe editor workspace arrives in Step 2.`,
-      [
-        { text: 'Close', style: 'cancel' },
-        { text: 'New project', onPress: openPicker },
-      ],
-    );
-  };
+  const openDraft = (id: string) => navigation.navigate('Editor', { draftId: id });
 
   const openDraftMenu = (id: string) => {
     const draft = drafts.find((item) => item.id === id);
