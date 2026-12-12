@@ -7,6 +7,7 @@
 import {
   DEFAULT_IMAGE_DURATION_MS,
   type AspectRatio,
+  type ClipTransition,
   type CropMode,
   type FilterId,
   type Timeline,
@@ -20,6 +21,8 @@ export const MIN_CLIP_DURATION_MS = 300;
 export const DEFAULT_TEXT_DURATION_MS = 3_000;
 export const MIN_SPEED = 0.2;
 export const MAX_SPEED = 10;
+/** Entrance-transition length used by the preview and the future exporter. */
+export const TRANSITION_DURATION_MS = 450;
 
 /** Width ÷ height for each project aspect ratio. */
 export const ASPECT_RATIO_VALUE: Record<AspectRatio, number> = {
@@ -245,6 +248,48 @@ export function moveClipBy(
   return normalizeTimeline({ ...timeline, clips: reflowVideoClips(clips) });
 }
 
+/**
+ * Where a dragged clip would land. `centerMs` is the dragged clip's centre on
+ * the timeline; the result is the insertion index among the other clips.
+ * Pure and shared with the drag gesture so it can be unit-tested.
+ */
+export function clipInsertIndex(
+  clips: TimelineClip[],
+  fromIndex: number,
+  centerMs: number,
+): number {
+  const from = clamp(Math.round(fromIndex), 0, clips.length - 1);
+  if (clips.length === 0 || fromIndex < 0 || fromIndex >= clips.length) return from;
+
+  const remaining = clips.filter((_, index) => index !== fromIndex);
+
+  for (let index = 0; index < remaining.length; index += 1) {
+    const middle = (remaining[index].startMs + remaining[index].endMs) / 2;
+    if (centerMs < middle) return index;
+  }
+
+  return remaining.length;
+}
+
+/** Moves a clip to a new index (as returned by `clipInsertIndex`). */
+export function moveClipTo(
+  timeline: Timeline,
+  clipId: string,
+  toIndex: number,
+): Timeline {
+  const index = timeline.clips.findIndex((clip) => clip.id === clipId);
+  if (index === -1) return timeline;
+
+  const target = clamp(Math.round(toIndex), 0, timeline.clips.length - 1);
+  if (target === index) return timeline;
+
+  const clips = [...timeline.clips];
+  const [clip] = clips.splice(index, 1);
+  clips.splice(target, 0, clip);
+
+  return normalizeTimeline({ ...timeline, clips: reflowVideoClips(clips) });
+}
+
 export function duplicateTimelineClip(timeline: Timeline, clipId: string): Timeline {
   const index = timeline.clips.findIndex((clip) => clip.id === clipId);
   if (index === -1) return timeline;
@@ -292,6 +337,34 @@ export function setClipCrop(timeline: Timeline, clipId: string, crop: CropMode):
       clip.id === clipId ? { ...clip, crop } : clip,
     ),
   });
+}
+
+export function setClipTransition(
+  timeline: Timeline,
+  clipId: string,
+  transition: ClipTransition,
+): Timeline {
+  return normalizeTimeline({
+    ...timeline,
+    clips: timeline.clips.map((clip) =>
+      clip.id === clipId ? { ...clip, transition } : clip,
+    ),
+  });
+}
+
+/**
+ * 0 → 1 progress through the clip's entrance transition at `timeMs`. Returns 1
+ * once the transition has finished (or when the clip has none).
+ */
+export function clipTransitionProgress(
+  clip: TimelineClip,
+  timeMs: number,
+  durationMs = TRANSITION_DURATION_MS,
+): number {
+  if (!clip.transition || clip.transition === 'none') return 1;
+  const local = timeMs - clip.startMs;
+  if (local <= 0) return 0;
+  return clamp(local / Math.max(1, durationMs), 0, 1);
 }
 
 export function upsertText(timeline: Timeline, text: TimelineText): Timeline {

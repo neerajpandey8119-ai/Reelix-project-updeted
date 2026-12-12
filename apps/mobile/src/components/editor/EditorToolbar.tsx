@@ -7,6 +7,7 @@ import { AppText } from '../AppText';
 export type EditorTool =
   | 'split'
   | 'trim'
+  | 'transition'
   | 'text'
   | 'music'
   | 'speed'
@@ -22,6 +23,7 @@ const TOOLS: {
 }[] = [
   { key: 'split', label: 'Split', icon: 'cut-outline' },
   { key: 'trim', label: 'Trim', icon: 'resize-outline' },
+  { key: 'transition', label: 'Transition', icon: 'swap-horizontal-outline' },
   { key: 'text', label: 'Text', icon: 'text-outline' },
   { key: 'music', label: 'Music', icon: 'musical-notes-outline' },
   { key: 'speed', label: 'Speed', icon: 'speedometer-outline' },
@@ -48,6 +50,7 @@ export function EditorToolbar({ clipSelected, canSplit, onTool }: Props) {
         {TOOLS.map((tool) => {
           const requiresClip =
             tool.key === 'trim' ||
+            tool.key === 'transition' ||
             tool.key === 'speed' ||
             tool.key === 'filter' ||
             tool.key === 'crop';

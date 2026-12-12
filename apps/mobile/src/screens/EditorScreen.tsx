@@ -12,6 +12,7 @@ import {
   formatDuration,
   MIN_CLIP_DURATION_MS,
   moveClipBy,
+  moveClipTo,
   normalizeTimeline,
   removeText,
   removeTimelineAudio,
@@ -19,12 +20,14 @@ import {
   setClipCrop,
   setClipFilter,
   setClipSpeed,
+  setClipTransition,
   setTimelineAudio,
   splitTimelineAt,
   spacing,
   trimTimelineClip,
   upsertText,
   type AspectRatio,
+  type ClipTransition,
   type CropMode,
   type FilterId,
   type Timeline,
@@ -41,6 +44,7 @@ import {
   CropSheet,
   FilterSheet,
   SpeedSheet,
+  TransitionSheet,
   TrimSheet,
 } from '../components/editor/ClipToolSheets';
 import { EditorToolbar, type EditorTool } from '../components/editor/EditorToolbar';
@@ -57,7 +61,7 @@ import { useSaveStatusStore } from '../stores/saveStatusStore';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Editor'>;
 
-type SheetKey = 'text' | 'music' | 'speed' | 'filter' | 'crop' | 'trim' | 'ai' | 'ratio';
+type SheetKey = 'text' | 'music' | 'speed' | 'filter' | 'crop' | 'trim' | 'transition' | 'ai' | 'ratio';
 
 interface HistoryState {
   past: Timeline[];
@@ -401,6 +405,15 @@ export function EditorScreen({ navigation, route }: Props) {
     [commit, selectedClip, timeline],
   );
 
+  const reorderClip = useCallback(
+    (id: string, toIndex: number) => {
+      commit(moveClipTo(timeline, id, toIndex));
+      setSelectedClipId(id);
+      success();
+    },
+    [commit, timeline],
+  );
+
   const duplicateSelected = useCallback(() => {
     if (!selectedClip) return;
     commit(duplicateTimelineClip(timeline, selectedClip.id));
@@ -451,6 +464,15 @@ export function EditorScreen({ navigation, route }: Props) {
     [commit, selectedClip, timeline],
   );
 
+  const setTransition = useCallback(
+    (transition: ClipTransition) => {
+      if (!selectedClip) return;
+      commit(setClipTransition(timeline, selectedClip.id, transition));
+      tap();
+    },
+    [commit, selectedClip, timeline],
+  );
+
   const setAspectRatio = useCallback(
     (aspectRatio: AspectRatio) => {
       commit({ ...timeline, aspectRatio });
@@ -463,7 +485,11 @@ export function EditorScreen({ navigation, route }: Props) {
   const handleTool = useCallback(
     (tool: EditorTool) => {
       const needsClip =
-        tool === 'trim' || tool === 'speed' || tool === 'filter' || tool === 'crop';
+        tool === 'trim' ||
+        tool === 'transition' ||
+        tool === 'speed' ||
+        tool === 'filter' ||
+        tool === 'crop';
 
       if (needsClip && !selectedClip) {
         Alert.alert('Select a clip', 'Tap a clip on the video track first.');
@@ -476,6 +502,9 @@ export function EditorScreen({ navigation, route }: Props) {
           break;
         case 'trim':
           openTrim(selectedClip?.id);
+          break;
+        case 'transition':
+          openSheet('transition');
           break;
         case 'text':
           openText();
@@ -662,7 +691,7 @@ export function EditorScreen({ navigation, route }: Props) {
           <AppText variant="caption" color={colors.textFaint}>
             {timeline.clips.length === 0
               ? 'This project has no clips. Start a new project from Home to import media.'
-              : 'Tap a clip to trim, reorder, add speed or filters.'}
+              : 'Hold a clip to drag it left or right · tap for trim, transitions, speed or filters.'}
           </AppText>
         </View>
       )}
@@ -684,10 +713,12 @@ export function EditorScreen({ navigation, route }: Props) {
           openSheet('music');
         }}
         onTrimClip={openTrim}
+        onReorderClip={reorderClip}
         onSeek={(ms) => {
           playback.pause();
           playback.seek(ms);
         }}
+        onPause={playback.pause}
       />
 
       <View style={{ paddingBottom: Math.max(insets.bottom, 6) }}>
@@ -735,6 +766,13 @@ export function EditorScreen({ navigation, route }: Props) {
         clip={selectedClip}
         onClose={closeSheet}
         onSelect={setCrop}
+      />
+
+      <TransitionSheet
+        visible={sheet === 'transition'}
+        clip={selectedClip}
+        onClose={closeSheet}
+        onSelect={setTransition}
       />
 
       <TrimSheet

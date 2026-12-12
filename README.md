@@ -4,7 +4,7 @@ Video editor for Android and iOS, with a companion website and admin panel.
 Built from the Reelix product & technical specification (Dec 2026) and the
 14-screen demo UI.
 
-**Current status: Phase 0 · Step 2 complete (timeline editor + native preview playback).**
+**Current status: Phase 0 · Step 3 complete (drag reorder, timeline zoom, transitions).**
 
 ## Repo layout
 
@@ -36,6 +36,35 @@ npm run typecheck       # type-check all workspaces
 > Disk note for this machine: C: is full, so npm's cache and temp directories
 > must point at D:. Example before running npm commands:
 > `$env:npm_config_cache='D:\_tmp\npm-cache'; $env:TMP='D:\_tmp'; $env:TEMP='D:\_tmp'`
+
+## What Step 3 contains
+
+- **Drag to reorder:** long-press a clip for 240 ms, then drag it along the
+  video track. The clip lifts under the finger, a violet insertion marker shows
+  the landing slot, and the new order is committed on release (with haptics,
+  undo/redo and autosave). The timeline pauses playback and disables scrolling
+  while dragging.
+- **Timeline zoom:** pinch with two fingers (anchored at the focal point) or use
+  the −/×/+ controls in the timeline header; tap the × label to fit the whole
+  edit. Zoom runs from 24–190 px/s (0.4×–3.3× the default 58 px/s) and the ruler
+  switches between 0.5 s and 2 min ticks as you zoom.
+- **Clip transitions:** `none | fade | flash | slide | zoom`, set from the new
+  **Transition** tool or sheet. Each is a 450 ms entrance at the start of the
+  clip, previewed live on the stage (black/white overlay, slide-in and scale-in
+  approximations) and flagged with a badge on the clip.
+- Shared helpers behind all of it: `ClipTransition` (optional `transition` on a
+  version-1 clip), `setClipTransition`, `clipInsertIndex`, `moveClipTo`,
+  `clipTransitionProgress` and `TRANSITION_DURATION_MS`.
+- `GestureHandlerRootView` now wraps the app, and the pinch/drag gestures use
+  RNGH v3's `usePanGesture`/`usePinchGesture` with `runOnJS: true` (no Reanimated
+  worklets required).
+- Dependency alignment for SDK 58: Expo 58.1.3, expo-file-system 58.0.18 and
+  TypeScript 6.0.3; the deprecated `baseUrl` was dropped from the mobile
+  tsconfig.
+
+Not in Step 3 (by design): edge auto-scroll while dragging, dragging text/music
+blocks, and baking transitions into an export — the native exporter lands in
+Step 4. Transition previews are approximations of the final render.
 
 ## What Step 2 contains
 
@@ -102,7 +131,7 @@ native playback (Step 2), native export (Step 4), AI, cloud, web editor.
 | 0 ✅ | Monorepo, tokens, nav shell, mock auth, guest mode, autosave skeleton |
 | 1 ✅ | Home (drafts, quick tools) + media picker with SD/USB browse |
 | 2 ✅ | Timeline document + preview editor: playback, trim/split/reorder, text, music, speed, filters, crop, undo/redo |
-| 3 | Editor polish: drag-to-reorder, pinch/zoom timeline, richer transitions |
+| 3 ✅ | Editor polish: drag-to-reorder, pinch/zoom timeline, richer transitions |
 | 4 | Native 1080p export + progress + save to gallery (benchmark on 3 GB device) |
 | 5 | Licensed music playback, export settings/done, profile & settings UI |
 | 6 | Polish, low-end test pass, test APK for client review |

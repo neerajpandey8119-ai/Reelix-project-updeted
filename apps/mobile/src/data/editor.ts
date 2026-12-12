@@ -1,4 +1,5 @@
 import type {
+  ClipTransition,
   FilterId,
   TextAlign,
   TextAnimation,
@@ -55,6 +56,19 @@ export function filterTint(id: FilterId | undefined): string {
 }
 
 export const SPEED_OPTIONS = [0.25, 0.5, 1, 1.5, 2] as const;
+
+export const TRANSITION_OPTIONS: {
+  id: ClipTransition;
+  label: string;
+  desc: string;
+  icon: string;
+}[] = [
+  { id: 'none', label: 'None', desc: 'Hard cut', icon: 'remove-outline' },
+  { id: 'fade', label: 'Fade', desc: 'From black', icon: 'moon-outline' },
+  { id: 'flash', label: 'Flash', desc: 'White pop', icon: 'flash-outline' },
+  { id: 'slide', label: 'Slide', desc: 'Push in', icon: 'arrow-forward-outline' },
+  { id: 'zoom', label: 'Zoom', desc: 'Scale in', icon: 'scan-outline' },
+];
 
 export const TRIM_STEP_MS = 500;
 

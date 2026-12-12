@@ -5,6 +5,7 @@ import { VideoView, type VideoPlayer } from 'expo-video';
 import { Ionicons } from '@expo/vector-icons';
 import {
   ASPECT_RATIO_VALUE,
+  clipTransitionProgress,
   colors,
   fontFamily,
   formatDuration,
@@ -148,6 +149,40 @@ export function PreviewStage({
   const stillAsset = activeAsset?.kind === 'image' ? activeAsset : null;
   const hasMedia = Boolean(videoAsset || stillAsset);
 
+  const transition = activeClip?.transition ?? 'none';
+  const transitionProgress = activeClip
+    ? clipTransitionProgress(activeClip, playheadMs)
+    : 1;
+
+  const mediaStyle = {
+    opacity:
+      transition === 'fade'
+        ? transitionProgress
+        : transition === 'slide'
+          ? Math.min(1, 0.35 + transitionProgress * 0.65)
+          : 1,
+    transform: [
+      {
+        translateX:
+          transition === 'slide' ? (1 - transitionProgress) * frameWidth * 0.4 : 0,
+      },
+      {
+        scale: transition === 'zoom' ? 1.16 - transitionProgress * 0.16 : 1,
+      },
+    ],
+  };
+
+  const transitionOverlay =
+    transition === 'fade'
+      ? { backgroundColor: colors.black, opacity: 1 - transitionProgress }
+      : transition === 'flash'
+        ? { backgroundColor: colors.white, opacity: 0.9 * (1 - transitionProgress) }
+        : transition === 'zoom'
+          ? { backgroundColor: colors.black, opacity: 0.3 * (1 - transitionProgress) }
+          : transition === 'slide'
+            ? { backgroundColor: colors.black, opacity: 0.16 * (1 - transitionProgress) }
+            : null;
+
   return (
     <View style={styles.wrap} onLayout={onLayout}>
       {hasFrame ? (
@@ -158,20 +193,24 @@ export function PreviewStage({
           style={[styles.frame, { width: frameWidth, height: frameHeight }]}
         >
           {videoAsset ? (
-            <VideoView
-              player={player}
-              style={StyleSheet.absoluteFill}
-              contentFit={cropFit}
-              nativeControls={false}
-              pointerEvents="none"
-            />
+            <View style={[styles.mediaWrap, mediaStyle]}>
+              <VideoView
+                player={player}
+                style={StyleSheet.absoluteFill}
+                contentFit={cropFit}
+                nativeControls={false}
+                pointerEvents="none"
+              />
+            </View>
           ) : stillAsset ? (
-            <Image
-              source={{ uri: stillAsset.uri }}
-              style={StyleSheet.absoluteFill}
-              contentFit={cropFit}
-              transition={80}
-            />
+            <View style={[styles.mediaWrap, mediaStyle]}>
+              <Image
+                source={{ uri: stillAsset.uri }}
+                style={StyleSheet.absoluteFill}
+                contentFit={cropFit}
+                transition={80}
+              />
+            </View>
           ) : overlays.length > 0 ? (
             <View style={styles.blankFrame} />
           ) : (
@@ -198,6 +237,13 @@ export function PreviewStage({
             <View
               pointerEvents="none"
               style={[StyleSheet.absoluteFill, { backgroundColor: tint }]}
+            />
+          ) : null}
+
+          {transitionOverlay ? (
+            <View
+              pointerEvents="none"
+              style={[StyleSheet.absoluteFill, transitionOverlay]}
             />
           ) : null}
 
@@ -261,6 +307,13 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     backgroundColor: colors.black,
+  },
+  mediaWrap: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
   },
   emptyFrame: {
     position: 'absolute',

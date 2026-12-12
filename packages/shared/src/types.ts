@@ -38,6 +38,8 @@ export type TrackKind = 'video' | 'overlay' | 'text' | 'audio';
 
 export type FilterId = 'none' | 'warm' | 'cool' | 'mono' | 'vivid' | 'fade';
 export type CropMode = 'fit' | 'fill';
+/** Entrance effect played at the start of a clip. */
+export type ClipTransition = 'none' | 'fade' | 'flash' | 'slide' | 'zoom';
 export type TextFont = 'clean' | 'bold' | 'script' | 'serif';
 export type TextAnimation = 'none' | 'fade' | 'pop' | 'typewriter';
 export type TextAlign = 'left' | 'center' | 'right';
@@ -59,6 +61,8 @@ export interface TimelineClip {
   speed?: number;
   filter?: FilterId;
   crop?: CropMode;
+  /** Entrance transition; missing means no transition. */
+  transition?: ClipTransition;
 }
 
 /** A styled text overlay on the text track. */

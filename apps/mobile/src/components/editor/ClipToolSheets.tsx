@@ -19,6 +19,7 @@ import {
   radii,
   spacing,
   type AspectRatio,
+  type ClipTransition,
   type CropMode,
   type FilterId,
   type MediaAsset,
@@ -30,6 +31,7 @@ import { Button } from '../Button';
 import { BottomSheet } from './BottomSheet';
 import {
   SPEED_OPTIONS,
+  TRANSITION_OPTIONS,
   TRIM_STEP_MS,
   VIDEO_FILTERS,
 } from '../../data/editor';
@@ -179,8 +181,7 @@ export function CropSheet({
 }: SheetProps & {
   clip: TimelineClip | null;
   onSelect: (crop: CropMode) => void;
-}) {
-  const current = clip?.crop ?? 'fit';
+}) {  const current = clip?.crop ?? 'fit';
 
   return (
     <BottomSheet
@@ -227,6 +228,71 @@ export function CropSheet({
           );
         })}
       </View>
+    </BottomSheet>
+  );
+}
+
+export function TransitionSheet({
+  visible,
+  clip,
+  onClose,
+  onSelect,
+}: SheetProps & {
+  clip: TimelineClip | null;
+  onSelect: (transition: ClipTransition) => void;
+}) {
+  const current = clip?.transition ?? 'none';
+
+  return (
+    <BottomSheet
+      visible={visible}
+      title="Transitions"
+      subtitle="Entrance effect at the start of this clip"
+      onClose={onClose}
+      scroll={false}
+    >
+      <View style={styles.transitionGrid}>
+        {TRANSITION_OPTIONS.map((option) => {
+          const active = current === option.id;
+          return (
+            <Pressable
+              key={option.id}
+              onPress={() => onSelect(option.id)}
+              accessibilityRole="button"
+              accessibilityLabel={`${option.label} transition`}
+              style={[
+                styles.transitionCard,
+                active && styles.optionActive,
+              ]}
+            >
+              <Ionicons
+                name={option.icon as keyof typeof Ionicons.glyphMap}
+                size={19}
+                color={active ? colors.white : colors.primary}
+              />
+              <AppText
+                variant="bodySmall"
+                color={active ? colors.white : colors.text}
+                style={styles.transitionTitle}
+              >
+                {option.label}
+              </AppText>
+              <AppText
+                variant="caption"
+                color={active ? 'rgba(255,255,255,0.78)' : colors.textFaint}
+              >
+                {option.desc}
+              </AppText>
+            </Pressable>
+          );
+        })}
+      </View>
+      {clip ? (
+        <AppText variant="caption" color={colors.textFaint} style={styles.note}>
+          Transitions play for 0.45 s when this clip starts. The frame preview
+          updates as you scrub; the native exporter will bake them in at Step 4.
+        </AppText>
+      ) : null}
     </BottomSheet>
   );
 }
@@ -616,6 +682,25 @@ const styles = StyleSheet.create({
     gap: 3,
   },
   cropTitle: {
+    fontFamily: fontFamily.bodySemiBold,
+    marginTop: 2,
+  },
+  transitionGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+  },
+  transitionCard: {
+    width: '31%',
+    alignItems: 'center',
+    gap: 2,
+    paddingVertical: spacing.md,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  transitionTitle: {
     fontFamily: fontFamily.bodySemiBold,
     marginTop: 2,
   },

@@ -210,3 +210,82 @@ Photos, ordered multi-select, total duration, SD card and USB browse).
 - Seeded demo drafts have no media, so they open on the editor's empty state.
 - Draft media still points at resolved file/`content://` URIs; durability across
   permission changes remains a follow-up.
+
+## 2026-12-12 — Phase 0 · Step 3 complete
+
+### Delivered
+
+- **Drag-to-reorder** on the video track:
+  - Long-press a clip (240 ms) to lift it (scale + shadow + haptic), drag it
+    along the track, and drop it into the slot shown by the violet insertion
+    marker. Clips reflow gaplessly, and the move is an undoable, autosaved
+    commit. Dragging pauses playback and locks timeline scrolling.
+  - Shared insertion maths: `clipInsertIndex` (centre of the dragged clip vs the
+    other clips' midpoints) and `moveClipTo`; both unit-checked with a throwaway
+    Node run.
+- **Timeline pinch/zoom**:
+  - Two-finger pinch anchored at the focal point, plus −/×/+ controls and a
+    tap-to-fit zoom label in a new timeline header row.
+  - 24–190 px/s range (0.4×–3.3× the 58 px/s default); the ruler picks tick
+    intervals from 0.5 s to 2 min and keeps tick counts bounded on long edits.
+  - Zoom scroll is applied after the new content width renders, so the focal
+    point stays under the fingers.
+- **Richer transitions**:
+  - New `ClipTransition` type (`none | fade | flash | slide | zoom`) stored as
+    an optional field on a version-1 clip, so old documents remain valid.
+  - **Transition** tool + sheet in the editor rail; each clip shows a badge when
+    it has an entrance effect.
+  - The preview stage approximates the 450 ms entrance: fade from black, white
+    flash, 40% slide-in and 1.16→1 scale-in, using `clipTransitionProgress`.
+  - `setClipTransition` and `TRANSITION_DURATION_MS` live in the shared engine so
+    the Step 4 exporter can reuse the same definition.
+- Gesture plumbing: `GestureHandlerRootView` wraps the app; timeline gestures
+  use RNGH v3 `usePanGesture`/`usePinchGesture` with `runOnJS: true` and RN
+  `Animated` (no Reanimated worklet dependency). Clips are memoised so scrubbing
+  and playback do not re-render the whole track.
+- Dependency/tooling alignment: Expo 58.1.3, expo-file-system 58.0.18, root
+  TypeScript 6.0.3, and the deprecated `baseUrl` removed from the mobile
+  tsconfig. Expo Doctor is back to 20/20.
+
+### Verification
+
+| Check | Result |
+| ----- | ------ |
+| `npm run typecheck` (both workspaces) | pass |
+| `npx expo-doctor` | 20/20 checks pass |
+| `npx expo export --platform android` | pass, 4.1 MB Hermes bundle (1559 modules) |
+| Timeline helper assertions (throwaway Node) | pass |
+
+### Manual smoke test (device / Expo Go)
+
+1. Open a draft with three or more clips and press play once to warm thumbnails.
+2. Hold a clip for a moment: it lifts, the insertion marker appears and the
+   timeline stops scrolling. Drag across a neighbour and release: the order
+   changes, and undo restores it.
+3. Drag the same clip back to its original slot: no edit is recorded.
+4. Pinch the timeline with two fingers around a clip: the content zooms under
+   your fingers. Use −/×/+ next to the “TIMELINE” hint; tap the × label to fit.
+5. Select a clip → **Transition** → pick Fade/Flash/Slide/Zoom: the clip gets a
+   badge. Seek to the clip start and play: the entrance effect previews on the
+   stage. Set it back to None.
+6. Zoom fully out, reorder a clip, then zoom back in: the playhead and drop
+   marker stay aligned with the tracks.
+7. Let playback run to the end while zoomed in: the timeline still auto-follows
+   the playhead.
+
+### Notes / follow-ups
+
+- Dragging does not auto-scroll the timeline near the viewport edges yet; zoom
+  out or scroll first for very long edits. Text and music blocks are tap-to-edit
+  only (no dragging) by design for this step.
+- Transition previews use overlays and transforms; the Step 4 exporter will bake
+  the same five effects into the rendered video.
+- The drag spring is JS-driven (translateX is written from the gesture callbacks)
+  and only affects the lifted clip, so it stays cheap on low-end devices.
+- Haptics are best-effort; failures are ignored on devices without a vibrator.
+
+### Next
+
+Step 4 — native 1080p export: Media3 Transformer on Android and AVFoundation on
+iOS, rendered from the shared timeline (including speed, filter, crop and
+transition fields), with progress UI and save-to-gallery.
