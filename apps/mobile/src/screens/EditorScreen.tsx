@@ -6,6 +6,7 @@ import * as Haptics from 'expo-haptics';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import {
   clipAtTime,
+  clamp,
   colors,
   duplicateTimelineClip,
   fontFamily,
@@ -56,6 +57,7 @@ import { Timeline as TimelineTracks } from '../components/editor/Timeline';
 import { TransportBar } from '../components/editor/TransportBar';
 import type { MusicTrack } from '../data/music';
 import { useTimelinePlayback } from '../editor/useTimelinePlayback';
+import { useMusicPlayback } from '../editor/useMusicPlayback';
 import type { RootStackParamList } from '../navigation/types';
 import { useDraftStore } from '../stores/draftStore';
 import { useSaveStatusStore } from '../stores/saveStatusStore';
@@ -181,6 +183,32 @@ export function EditorScreen({ navigation, route }: Props) {
       };
     });
   }, []);
+
+  const musicVolume = audioTrack?.volume ?? 0.8;
+
+  const setMusicVolume = useCallback(
+    (next: number) => {
+      if (!audioTrack) return;
+      commit(
+        setTimelineAudio(timeline, {
+          ...audioTrack,
+          volume: clamp(next, 0, 1),
+        }),
+      );
+      tap();
+    },
+    [commit, audioTrack, timeline],
+  );
+
+  // Keeps the soundtrack aligned with the preview playhead and responsive to
+  // mute / volume changes. Real mixing into the exported MP4 lands later.
+  useMusicPlayback({
+    audio: audioTrack,
+    playheadMs,
+    isPlaying,
+    muted,
+    volume: musicVolume,
+  });
 
   const undo = useCallback(() => {
     setHistory((previous) => {
@@ -737,6 +765,8 @@ export function EditorScreen({ navigation, route }: Props) {
       <MusicSheet
         visible={sheet === 'music'}
         existing={audioTrack}
+        volume={musicVolume}
+        onVolumeChange={setMusicVolume}
         onClose={closeSheet}
         onUse={selectMusic}
         onRemove={removeMusic}

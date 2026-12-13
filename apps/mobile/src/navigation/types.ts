@@ -6,4 +6,6 @@ export type RootStackParamList = {
   Home: { createdDraftId?: string } | undefined;
   MediaPicker: undefined;
   Editor: { draftId: string };
+  Profile: undefined;
+  Settings: undefined;
 };

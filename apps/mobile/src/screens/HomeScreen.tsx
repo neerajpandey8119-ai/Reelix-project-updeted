@@ -112,7 +112,7 @@ export function HomeScreen({ navigation, route }: Props) {
     if (key === 'home') return;
     if (key === 'projects') return openAllDrafts();
     if (key === 'templates') return comingSoon('Templates');
-    comingSoon('Profile');
+    navigation.navigate('Profile');
   };
 
   const useTemplate = (template: TemplateSummary) => {

@@ -16,6 +16,7 @@
     },
     "plugins": [
       "expo-dev-client",
+      "expo-av",
       [
         "expo-splash-screen",
         {

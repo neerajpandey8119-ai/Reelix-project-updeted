@@ -8,6 +8,11 @@
  */
 
 import { TRANSITION_DURATION_MS, clipSpeed } from './timeline';
+import {
+  exportResolutionFor,
+  DEFAULT_EXPORT_SETTINGS,
+  type ExportSettings,
+} from './exportSettings';
 import type {
   AspectRatio,
   ClipTransition,
@@ -103,6 +108,8 @@ export interface ExportPlan {
   texts: ExportText[];
   textAnimation: ExportTextAnimationSettings;
   transitionDurationMs: number;
+  /** Output settings chosen for this render. */
+  settings: ExportSettings;
   /** Music is UI-only until the audio step; clip audio is preserved. */
   includesTimelineAudio: false;
 }
@@ -174,16 +181,10 @@ function toExportClip(
 export function buildExportPlan(
   timeline: Timeline,
   mediaById: ReadonlyMap<string, MediaAsset>,
+  settings: ExportSettings = DEFAULT_EXPORT_SETTINGS,
 ): ExportPlanResult {
   const issues: ExportPlanIssue[] = [];
-  const resolution = EXPORT_RESOLUTIONS[timeline.aspectRatio];
-
-  if (!resolution) {
-    issues.push({
-      code: 'invalid-clip',
-      message: `Unsupported aspect ratio “${timeline.aspectRatio}”.`,
-    });
-  }
+  const dims = exportResolutionFor(timeline.aspectRatio, settings.resolution);
 
   if (timeline.clips.length === 0) {
     issues.push({
@@ -236,7 +237,7 @@ export function buildExportPlan(
     clips.push(toExportClip(clip, asset, TRANSITION_DURATION_MS));
   }
 
-  if (issues.length > 0 || !resolution) {
+  if (issues.length > 0) {
     return { plan: null, issues };
   }
 
@@ -244,21 +245,22 @@ export function buildExportPlan(
 
   const texts = (timeline.texts ?? [])
     .filter((text) => text.endMs > text.startMs && text.startMs < durationMs)
-    .map((text) => toExportText(text, resolution.width));
+    .map((text) => toExportText(text, dims.width));
 
   return {
     plan: {
       version: 1,
       aspectRatio: timeline.aspectRatio,
-      width: resolution.width,
-      height: resolution.height,
-      frameRate: EXPORT_FRAME_RATE,
+      width: dims.width,
+      height: dims.height,
+      frameRate: settings.frameRate,
       durationMs,
       clips,
       texts,
       textAnimation: EXPORT_TEXT_ANIMATION,
       transitionDurationMs: TRANSITION_DURATION_MS,
       includesTimelineAudio: false,
+      settings,
     },
     issues: [],
   };

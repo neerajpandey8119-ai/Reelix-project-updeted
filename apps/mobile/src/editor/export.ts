@@ -5,6 +5,7 @@ import {
   buildExportPlan,
   exportFileName,
   type ExportPlanIssue,
+  type ExportSettings,
   type MediaAsset,
   type Timeline,
 } from '@reelix/shared';
@@ -40,6 +41,7 @@ export interface ExportTimelineOptions {
   timeline: Timeline;
   mediaById: ReadonlyMap<string, MediaAsset>;
   title: string;
+  settings?: ExportSettings;
   onProgress?: (progress: number) => void;
 }
 
@@ -77,7 +79,11 @@ export async function exportTimeline(
     );
   }
 
-  const { plan, issues } = buildExportPlan(options.timeline, options.mediaById);
+  const { plan, issues } = buildExportPlan(
+    options.timeline,
+    options.mediaById,
+    options.settings,
+  );
   if (!plan) throw new ExportPlanError(issues);
 
   ensureExportsDir();

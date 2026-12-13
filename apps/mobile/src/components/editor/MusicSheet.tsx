@@ -1,6 +1,11 @@
-import { useMemo, useState } from 'react';
+import {
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
   Alert,
+  PanResponder,
   Pressable,
   StyleSheet,
   TextInput,
@@ -9,6 +14,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import {
   colors,
+  clamp,
   fontFamily,
   formatDuration,
   radii,
@@ -28,13 +34,28 @@ import {
 interface Props {
   visible: boolean;
   existing: TimelineAudio | null;
+  /** Current soundtrack volume (0..1), synced from the timeline. */
+  volume?: number;
+  /** Called when the user adjusts the preview volume. */
+  onVolumeChange?: (volume: number) => void;
+  /** Whether the preview is currently playing (shows a "playing" chip). */
+  isPlaying?: boolean;
   onClose: () => void;
   onUse: (track: MusicTrack) => void;
   onRemove: () => void;
 }
 
 /** Soundtrack picker with mood filters and search. */
-export function MusicSheet({ visible, existing, onClose, onUse, onRemove }: Props) {
+export function MusicSheet({
+  visible,
+  existing,
+  volume,
+  onVolumeChange,
+  isPlaying,
+  onClose,
+  onUse,
+  onRemove,
+}: Props) {
   const [mood, setMood] = useState<MusicMood>('All');
   const [query, setQuery] = useState('');
 
@@ -81,7 +102,19 @@ export function MusicSheet({ visible, existing, onClose, onUse, onRemove }: Prop
             <AppText variant="caption" color={colors.textFaint}>
               {existing.artist} · starts at {formatDuration(existing.startMs)}
             </AppText>
+            {isPlaying ? (
+              <AppText variant="caption" color={colors.success} style={styles.playingChip}>
+                ● Playing in preview
+              </AppText>
+            ) : null}
           </View>
+          {volume != null && onVolumeChange ? (
+            <View style={styles.volumeRow}>
+              <AppText variant="caption" color={colors.textFaint}>Volume</AppText>
+              <VolumeSlider value={volume} onChange={onVolumeChange} />
+            </View>
+          ) : null}
+
           <Pressable
             onPress={onRemove}
             accessibilityRole="button"
@@ -201,6 +234,45 @@ export function MusicSheet({ visible, existing, onClose, onUse, onRemove }: Prop
         module in a later step.
       </AppText>
     </BottomSheet>
+  );
+}
+
+/**
+ * Simple horizontal volume slider. Dragging the thumb (or track) updates the
+ * soundtrack preview volume immediately; the parent commits it to the timeline.
+ */
+function VolumeSlider({ value, onChange }: { value: number; onChange: (v: number) => void }) {
+  const [trackWidth, setTrackWidth] = useState(0);
+  const startValueRef = useRef(value);
+
+  const panResponder = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onPanResponderGrant: () => {
+        startValueRef.current = value;
+      },
+      onPanResponderMove: (_e, gesture) => {
+        if (trackWidth <= 0) return;
+        const fraction = clamp(startValueRef.current + gesture.moveX / trackWidth, 0, 1);
+        onChange(Math.round(fraction * 100) / 100);
+      },
+    }),
+  ).current;
+
+  const thumbLeft = Math.max(0, Math.min(1, value)) * trackWidth;
+  const fillPct = Math.max(0, Math.min(1, value)) * 100;
+
+  return (
+    <View style={styles.sliderWrap}>
+      <View
+        style={styles.track}
+        onLayout={(e) => setTrackWidth(e.nativeEvent.layout.width)}
+        {...panResponder.panHandlers}
+      >
+        <View style={[styles.sliderFill, { width: `${fillPct}%` }]} />
+        <View style={[styles.sliderThumb, { left: thumbLeft }]} />
+      </View>
+    </View>
   );
 }
 
@@ -337,5 +409,44 @@ const styles = StyleSheet.create({
     marginTop: spacing.md,
     textAlign: 'center',
     paddingHorizontal: spacing.sm,
+  },
+  volumeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+    marginTop: spacing.sm,
+  },
+  playingChip: {
+    marginTop: 2,
+  },
+  sliderWrap: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  sliderTrack: {
+    flex: 1,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: colors.surfaceHigh,
+    borderWidth: 1,
+    borderColor: colors.border,
+    overflow: 'hidden',
+  },
+  sliderFill: {
+    height: '100%',
+    backgroundColor: colors.primary,
+  },
+  sliderThumb: {
+    position: 'absolute',
+    top: -5,
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    backgroundColor: colors.white,
+    borderWidth: 1.5,
+    borderColor: colors.primary,
   },
 });

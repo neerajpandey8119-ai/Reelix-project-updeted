@@ -1,14 +1,18 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, ActivityIndicator, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import {
   colors,
-  EXPORT_RESOLUTIONS,
+  exportResolutionFor,
   fontFamily,
+  FRAME_RATE_LABELS,
   formatDuration,
+  QUALITY_LABELS,
   radii,
+  RESOLUTION_LABELS,
   spacing,
   type ExportPlanIssue,
+  type ExportSettings,
   type MediaAsset,
   type Timeline,
 } from '@reelix/shared';
@@ -16,6 +20,7 @@ import {
 import { AppText } from '../AppText';
 import { Button } from '../Button';
 import { BottomSheet } from './BottomSheet';
+import { ExportSettingsSheet } from './ExportSettingsSheet';
 import {
   cancelExport,
   exportTimeline,
@@ -25,6 +30,7 @@ import {
   saveExportToGallery,
   type ExportOutcome,
 } from '../../editor/export';
+import { useExportSettingsStore } from '../../stores/exportSettingsStore';
 
 type Phase = 'idle' | 'exporting' | 'done' | 'error';
 
@@ -59,6 +65,10 @@ export function ExportSheet({ visible, title, timeline, mediaById, onClose }: Pr
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
 
+  const settings = useExportSettingsStore((state) => state.settings);
+  const updateSettings = useExportSettingsStore((state) => state.updateSettings);
+  const [settingsSheet, setSettingsSheet] = useState(false);
+
   const aliveRef = useRef(false);
 
   const reset = useCallback(() => {
@@ -80,9 +90,9 @@ export function ExportSheet({ visible, title, timeline, mediaById, onClose }: Pr
     }
   }, [reset, visible]);
 
-  const resolution = EXPORT_RESOLUTIONS[timeline.aspectRatio];
+  const dims = exportResolutionFor(timeline.aspectRatio, settings.resolution);
   const textCount = timeline.texts?.length ?? 0;
-  const outputLabel = `${resolution.width} × ${resolution.height}`;
+  const outputLabel = `${dims.width} × ${dims.height}`;
 
   const startExport = useCallback(async () => {
     setPhase('exporting');
@@ -97,6 +107,7 @@ export function ExportSheet({ visible, title, timeline, mediaById, onClose }: Pr
         timeline,
         mediaById,
         title,
+        settings,
         onProgress: (value) => {
           if (aliveRef.current) setProgress(value);
         },
@@ -156,19 +167,28 @@ export function ExportSheet({ visible, title, timeline, mediaById, onClose }: Pr
   const percent = Math.round(Math.max(0, Math.min(1, progress)) * 100);
 
   return (
-    <BottomSheet
+    <>
+      <BottomSheet
       visible={visible}
       title="Export project"
-      subtitle={`1080p · ${timeline.aspectRatio} · MP4`}
+      subtitle={`${RESOLUTION_LABELS[settings.resolution]} · ${timeline.aspectRatio} · MP4`}
       onClose={handleClose}
       scroll={phase !== 'exporting'}
       footer={
         phase === 'idle' ? (
-          <Button
-            label="Export 1080p video"
-            onPress={startExport}
-            leftIcon={<Ionicons name="download-outline" size={18} color={colors.white} />}
-          />
+          <View style={styles.footerStack}>
+            <Button
+              label={`Export ${RESOLUTION_LABELS[settings.resolution]} video`}
+              onPress={startExport}
+              leftIcon={<Ionicons name="download-outline" size={18} color={colors.white} />}
+            />
+            <Button
+              label="Settings"
+              variant="secondary"
+              onPress={() => setSettingsSheet(true)}
+              leftIcon={<Ionicons name="settings-outline" size={18} color={colors.white} />}
+            />
+          </View>
         ) : phase === 'exporting' ? (
           <Button
             label="Cancel export"
@@ -210,7 +230,8 @@ export function ExportSheet({ visible, title, timeline, mediaById, onClose }: Pr
         <View style={styles.section}>
           <View style={styles.summaryCard}>
             <SummaryRow label="Resolution" value={outputLabel} />
-            <SummaryRow label="Frame rate" value="30 fps" />
+            <SummaryRow label="Frame rate" value={FRAME_RATE_LABELS[settings.frameRate]} />
+            <SummaryRow label="Quality" value={QUALITY_LABELS[settings.quality]} />
             <SummaryRow label="Duration" value={formatDuration(timeline.durationMs)} />
             <SummaryRow
               label="Clips"
@@ -226,7 +247,7 @@ export function ExportSheet({ visible, title, timeline, mediaById, onClose }: Pr
             <Ionicons name="sparkles-outline" size={16} color={colors.primary} />
             <AppText variant="bodySmall" color={colors.textMuted} style={styles.noteText}>
               Native render: trim, speed, crop, filters, clip transitions and titles.
-              Music playback and export arrive in Step 5.
+              Music plays back during preview; export mixing lands in a later step.
             </AppText>
           </View>
 
@@ -342,6 +363,16 @@ export function ExportSheet({ visible, title, timeline, mediaById, onClose }: Pr
         </View>
       ) : null}
     </BottomSheet>
+
+    <ExportSettingsSheet
+      visible={settingsSheet}
+      settings={settings}
+      onClose={() => setSettingsSheet(false)}
+      onChange={(next) => {
+        updateSettings(next);
+      }}
+    />
+    </>
   );
 }
 

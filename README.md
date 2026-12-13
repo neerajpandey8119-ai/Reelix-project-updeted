@@ -4,7 +4,7 @@ Video editor for Android and iOS, with a companion website and admin panel.
 Built from the Reelix product & technical specification (Dec 2026) and the
 14-screen demo UI.
 
-**Current status: Phase 0 · Step 4 complete (native 1080p export with progress and save-to-gallery).**
+**Current status: Phase 0 · Step 5 complete (music playback, export settings, profile & settings UI).**
 
 ## Repo layout
 
@@ -65,10 +65,31 @@ npm run typecheck       # type-check all workspaces
 - `expo-dev-client` is now part of the app, and `npm run android` builds the dev
   client instead of launching Expo Go.
 
-Not in Step 4 (by design): music playback/export (silent until Step 5), export
-settings (resolution/fps/quality pickers), and the iOS renderer. Transition
-rendering is an approximation of the stage preview, matched as closely as the
-Media3 effect pipeline allows.
+Not in Step 4 (by design): iOS renderer. Transition rendering is an
+approximation of the stage preview, matched as closely as the Media3 effect
+pipeline allows. Music playback, export settings and the profile/settings UI
+land in Step 5.
+
+## What Step 5 contains
+
+- **Music playback:** the soundtrack on the timeline now plays during preview,
+  synced to the wall-clock playhead via `expo-av`. Volume and mute are applied
+  to the soundtrack; library tracks use a bundled stand-in until the client's
+  licensed audio assets arrive (Phase 1), and device imports play their own URI.
+- **Export settings:** resolution (720p / 1080p / 4K), frame rate (24 / 30 / 60
+  fps) and quality (draft / standard / high) pickers, persisted across sessions
+  and threaded into the export plan via `buildExportPlan(timeline, media,
+  settings)`.
+- **Export sheet:** settings gear on the idle state, the summary shows the
+  chosen resolution/frame rate/quality, and the done state is unchanged.
+- **Profile & settings screens:** Profile (name, contact, guest badge, plan,
+  drafts, sign out) and Settings (export defaults, version, terms, privacy,
+  about, sign out), reachable from the Home profile tab and registered in the
+  navigator.
+
+Not in Step 5 (by design): mixing the soundtrack into the exported MP4 (the
+native render preserves each clip's own audio; music export lands later), 4K
+rendering on low-end devices, and the iOS AVFoundation renderer.
 
 ## What Step 3 contains
 
@@ -166,7 +187,7 @@ native playback (Step 2), native export (Step 4), AI, cloud, web editor.
 | 2 ✅ | Timeline document + preview editor: playback, trim/split/reorder, text, music, speed, filters, crop, undo/redo |
 | 3 ✅ | Editor polish: drag-to-reorder, pinch/zoom timeline, richer transitions |
 | 4 ✅ | Native 1080p export + progress + save to gallery (benchmark on 3 GB device) |
-| 5 | Licensed music playback, export settings/done, profile & settings UI |
+| 5 ✅ | Licensed music playback, export settings/done, profile & settings UI |
 | 6 | Polish, low-end test pass, test APK for client review |
 | Phase 1 | Firebase auth, RevenueCat, 4K, Next.js site + admin, NestJS backend |
 | Phase 2 | AI tools, templates, cloud sync, lite web editor |

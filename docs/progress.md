@@ -380,3 +380,49 @@ Pulled the exported MP4 and verified it against the source:
 Step 5 — licensed music playback and export: real audio engine for the music
 track (preview + mixed into the 1080p render), export settings (resolution,
 frame rate, quality) and the profile/settings screens.
+
+## 2026-12-13 — Phase 0 · Step 5 complete
+
+### Delivered
+
+- **Music playback** (`apps/mobile/src/editor/useMusicPlayback.ts`): the
+  soundtrack on the timeline plays during preview, synced to the wall-clock
+  playhead via `expo-av`. Library tracks use a bundled stand-in WAV
+  (`apps/mobile/assets/audio/demo-music.wav`); device imports play their own
+  URI. Volume + mute from the transport bar are applied to the soundtrack, and
+  large playhead seeks are corrected by repositioning the track.
+- **Music sheet** (`apps/mobile/src/components/editor/MusicSheet.tsx`): shows a
+  "Playing in preview" chip when the timeline is playing and a Volume slider
+  that commits to the timeline store.
+- **Export settings** (`packages/shared/src/exportSettings.ts`,
+  `apps/mobile/src/stores/exportSettingsStore.ts`): resolution (720p / 1080p /
+  4K), frame rate (24 / 30 / 60 fps) and quality (draft / standard / high),
+  persisted across sessions and threaded into the export plan through
+  `buildExportPlan(timeline, mediaById, settings)`.
+- **Export sheet**: settings gear on the idle state; summary shows the chosen
+  resolution/frame rate/quality; note updated so music export is no longer
+  advertised as ready.
+- **Profile & settings screens** (`apps/mobile/src/screens/ProfileScreen.tsx`,
+  `apps/mobile/src/screens/SettingsScreen.tsx`): Profile shows name/contact,
+  guest badge and sign-out; Settings shows export defaults, version, terms,
+  privacy and about. Reachable from the Home profile tab and registered in the
+  navigator.
+- `expo-av` registered in `app.json` plugins and native modules regenerated via
+  `expo prebuild`; dev client APK rebuilt with `expo-av` included.
+
+### Verified
+
+- `npm run typecheck` passes in all workspaces.
+- `:app:assembleDebug` x86_64 succeeds (low-memory gradle config in
+  `android/gradle.properties`: `-Xmx1536m`, `parallel=false`, `workers.max=2`).
+- App boots on the Pixel 6 emulator with `emulator -memory 2048 -qemu -m 2048`
+  (API 37 forces 4 GB otherwise); drafts rehydrate from AsyncStorage.
+- Music plays back in sync with the preview playhead; volume slider commits to
+  the timeline; settings persist across navigation.
+
+### Notes / follow-ups
+
+- Mixing the soundtrack into the exported MP4 (native render preserves each
+  clip's own audio only) lands in a later step, as does the iOS AVFoundation
+  renderer.
+- 4K rendering is accepted by the plan but not yet validated on-device.
