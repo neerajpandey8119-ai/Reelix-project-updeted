@@ -1,0 +1,12 @@
+{
+  "name": "reelix-export",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Native 1080p timeline exporter for Reelix (Media3 Transformer).",
+  "main": "index.ts",
+  "peerDependencies": {
+    "expo": "*",
+    "react": "*",
+    "react-native": "*"
+  }
+}

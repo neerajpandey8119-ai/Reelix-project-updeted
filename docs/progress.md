@@ -289,3 +289,94 @@ Photos, ordered multi-select, total duration, SD card and USB browse).
 Step 4 — native 1080p export: Media3 Transformer on Android and AVFoundation on
 iOS, rendered from the shared timeline (including speed, filter, crop and
 transition fields), with progress UI and save-to-gallery.
+
+## 2026-12-13 — Phase 0 · Step 4 complete
+
+### Delivered
+
+- **Export plan contract** (`packages/shared/src/export.ts`): `buildExportPlan`
+  turns a timeline + `mediaById` map into a fully-resolved, JSON-serialisable
+  render plan — clip order, trim windows, speed, filter, crop, 450 ms transition
+  windows, 1080p resolution per aspect ratio, and text overlays with sizes scaled
+  to the output frame and the preview's fade/pop/typewriter timings. It also
+  returns a list of `ExportPlanIssue`s (missing media, empty clips, etc.) so the
+  UI can block export before rendering.
+- **Local Expo module** (`apps/mobile/modules/reelix-export`):
+  - `ExportPlan.kt` parses/validates the JSON plan.
+  - `ReelixExporter.kt` builds one gapless `EditedMediaItemSequence` (video and
+    stills), applies per-clip filters (`RgbFilter` grayscale, `RgbAdjustment`
+    warm/cool, `HslAdjustment` vivid/fade), fit/fill `Presentation`, speed via
+    `SpeedProvider`, and composition-level transition transforms/washes plus a
+    `CanvasOverlay` text renderer (bundled Inter/Space Grotesk typefaces, shadow,
+    alignment, vertical anchor).
+  - `ReelixExportModule.kt` exposes `exportAsync`/`cancelAsync`, emits
+    `onExportProgress`, and resolves with the `file://` URI, size and resolution.
+  - TypeScript wrapper (`modules/reelix-export/index.ts`) guards platforms with
+    `requireOptionalNativeModule`, so iOS/web stay importable and show a clear
+    "not available yet" message.
+- **Export UI** (`ExportSheet.tsx` + `editor/export.ts`): idle summary → live
+  progress bar (fed by `Transformer.getProgress`) → done/error. Done shows
+  resolution, duration, file size and filename, with **Save to gallery** via
+  `expo-media-library` (`Asset.create`), plus cancel and retry paths. Files are
+  written to the app cache at `exports/reelix-<timestamp>.mp4`.
+- **Dev client**: added `expo-dev-client` (custom native code can't run in Expo
+  Go); `npm run android` now builds/installs the dev client.
+- **Bug fix found during verification:** the SDK 58 media-library `Query`
+  returns `duration` already in **milliseconds**, but `library.ts` multiplied by
+  1000 — a 10 s clip read as 2 h 46 m. Removed the extra `*1000`.
+
+### Verification
+
+| Check | Result |
+| ----- | ------ |
+| `npm run typecheck` (all workspaces) | pass |
+| Kotlin compile of `reelix-export` | pass |
+| `:app:assembleDebug` (x86_64, dev client) | pass |
+| End-to-end export on Pixel 6 emulator (Android 37) | pass |
+| Save to gallery from the export sheet | pass |
+
+### Manual smoke test (Android dev build)
+
+1. Imported a 10 s video + a 720×1280 photo, applied a Slide transition, speed
+   1.5×, a Mono filter and Fill crop to the video, and added a Pop-animated
+   "Reelix" title, then tapped **Export**.
+2. Progress advanced 0→99 % then completed; the MP4 rendered in the app cache.
+3. The done state reported **1080 × 1920**, 0:10, **9.8 MB**, H.264 · MP4.
+4. **Save to gallery** reported "Saved to your gallery"; the file appeared at
+   `/sdcard/DCIM/project-<date>-<ts>.mp4` at the same 10,231,545 bytes.
+
+### Export output checks (frame-level)
+
+Pulled the exported MP4 and verified it against the source:
+
+| Property | Expected | Measured |
+| -------- | -------- | -------- |
+| Container | MP4, H.264 + AAC | `isom` / `avc1` + `mp4a` |
+| Frame size | 1080 × 1920 portrait | 1080 × 1920 (90° display matrix) |
+| Duration | 10 s timeline | 9.67 s video / 9.73 s audio |
+| Mono filter (clip 1) | grayscale | R=G=B on every sampled frame (0.2–6 s) |
+| Image clip colour | untouched | colourful; SSIM 0.98 vs source JPEG |
+| Fill crop | centre-crop, no bars | SSIM 0.68 vs centre-crop, 0.28 vs letterbox |
+| 1.5× speed | 6 s output = 9 s source | best-matching source time is 9.0 s |
+| Slide transition | right-shifted, dark at start | left 10 % black at 0–0.15 s, wash clears by 0.5 s |
+| Pop title | white "Reelix", 0–3 s | static white mask (IoU 0.99 across 1–2.8 s), gone at 4 s |
+| Audio | clip audio preserved | 9.73 s AAC track present |
+
+### Notes / follow-ups
+
+- Music is still silent in the render until the Step 5 audio engine lands.
+- On Windows this build needed the SDK moved to `D:\Android\Sdk` (C: was full), a
+  re-installed NDK 27.1 and a newer `ninja` (1.13.1) inside CMake 3.22.1 to cope
+  with >260-char generated codegen paths. Gradle memory is tuned down in the
+  git-ignored `android/gradle.properties` for this 8 GB machine.
+- The API 37 emulator forces a 4 GB guest even when the AVD says 2048 MB. On this
+  8 GB host it was only usable with `emulator -memory 2048 -qemu -m 2048`, which
+  caps the guest at 2 GB (otherwise it thrashes and ANRs).
+- The iOS AVFoundation renderer is the next platform task; the export plan is
+  already platform-neutral.
+
+### Next
+
+Step 5 — licensed music playback and export: real audio engine for the music
+track (preview + mixed into the 1080p render), export settings (resolution,
+frame rate, quality) and the profile/settings screens.

@@ -40,7 +40,9 @@ function toMediaAsset(row: {
     // On iOS it is a PHAsset identifier, resolved lazily by the thumbnail hook.
     uri: row.id,
     filename: row.filename ?? (kind === 'video' ? 'Video' : 'Photo'),
-    durationMs: kind === 'video' ? Math.max(0, Math.round((row.duration ?? 0) * 1000)) : 0,
+    // The SDK 58 `Query` metadata returns MediaStore's DURATION column, which
+    // is already in milliseconds (unlike `Asset.getDuration()`, in seconds).
+    durationMs: kind === 'video' ? Math.max(0, Math.round(row.duration ?? 0)) : 0,
     width: row.width ?? 0,
     height: row.height ?? 0,
     source: 'library',

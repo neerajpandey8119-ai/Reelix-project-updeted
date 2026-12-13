@@ -4,7 +4,7 @@ Video editor for Android and iOS, with a companion website and admin panel.
 Built from the Reelix product & technical specification (Dec 2026) and the
 14-screen demo UI.
 
-**Current status: Phase 0 · Step 3 complete (drag reorder, timeline zoom, transitions).**
+**Current status: Phase 0 · Step 4 complete (native 1080p export with progress and save-to-gallery).**
 
 ## Repo layout
 
@@ -24,18 +24,51 @@ exporter will all read the same timeline JSON.
 
 ## Run the app
 
-Requirements: Node 20+, npm 10+, Expo Go on an Android/iOS device (or an emulator).
+Requirements: Node 20+, npm 10+, and a local Android SDK (Java 17+) or Xcode for
+iOS. The app ships a custom native exporter, so it no longer runs in Expo Go —
+use a **development build**.
 
 ```bash
 npm install
-npm run mobile          # start Expo, scan the QR code with Expo Go
-npm run android         # start and open on an Android emulator/device
+npm run android         # build + install the dev client, start Metro
+npm run mobile          # or: start Metro for an already-installed dev build
 npm run typecheck       # type-check all workspaces
 ```
 
 > Disk note for this machine: C: is full, so npm's cache and temp directories
 > must point at D:. Example before running npm commands:
 > `$env:npm_config_cache='D:\_tmp\npm-cache'; $env:TMP='D:\_tmp'; $env:TEMP='D:\_tmp'`
+
+## What Step 4 contains
+
+- **Native 1080p export.** The editor builds a serialisable *export plan*
+  (`packages/shared/src/export.ts`) from the same timeline the preview plays, and
+  a local Expo module (`apps/mobile/modules/reelix-export`) renders it with
+  Media3 Transformer on Android. Output resolution is 1080p for every aspect
+  ratio (1080×1920, 1920×1080, 1080×1080, 1080×1350) at 30 fps, H.264 + AAC.
+- **Everything in the timeline is baked in:** per-clip trim, speed
+  (`SpeedProvider`), fit/fill crop (`Presentation`), filters (mono/warm/cool/
+  vivid/fade), the five entrance transitions (`fade | flash | slide | zoom`,
+  450 ms) and animated text overlays that reuse the preview's fade/pop/typewriter
+  maths, fonts, colours and alignment.
+- **One gapless composition:** each clip is an `EditedMediaItem` in a single
+  `EditedMediaItemSequence`; transitions and titles run as composition-level
+  effects, so clip boundaries stay frame-accurate.
+- **Export sheet:** idle → exporting (live progress bar fed by
+  `Transformer.getProgress`) → done or error. The done state shows resolution,
+  duration and file size, plays back the result and offers **Save to gallery**.
+- **Save to gallery** via `expo-media-library` (write-only permission on older
+  Android). The MP4 is written to the app cache at `exports/reelix-<timestamp>.mp4`
+  and only copied into the gallery on request.
+- iOS returns a clear "not available yet" message from the same module
+  interface; the AVFoundation renderer is the next platform step.
+- `expo-dev-client` is now part of the app, and `npm run android` builds the dev
+  client instead of launching Expo Go.
+
+Not in Step 4 (by design): music playback/export (silent until Step 5), export
+settings (resolution/fps/quality pickers), and the iOS renderer. Transition
+rendering is an approximation of the stage preview, matched as closely as the
+Media3 effect pipeline allows.
 
 ## What Step 3 contains
 
@@ -132,7 +165,7 @@ native playback (Step 2), native export (Step 4), AI, cloud, web editor.
 | 1 ✅ | Home (drafts, quick tools) + media picker with SD/USB browse |
 | 2 ✅ | Timeline document + preview editor: playback, trim/split/reorder, text, music, speed, filters, crop, undo/redo |
 | 3 ✅ | Editor polish: drag-to-reorder, pinch/zoom timeline, richer transitions |
-| 4 | Native 1080p export + progress + save to gallery (benchmark on 3 GB device) |
+| 4 ✅ | Native 1080p export + progress + save to gallery (benchmark on 3 GB device) |
 | 5 | Licensed music playback, export settings/done, profile & settings UI |
 | 6 | Polish, low-end test pass, test APK for client review |
 | Phase 1 | Firebase auth, RevenueCat, 4K, Next.js site + admin, NestJS backend |

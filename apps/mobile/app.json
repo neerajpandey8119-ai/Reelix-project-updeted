@@ -15,6 +15,7 @@
       "package": "app.reelix.mobile"
     },
     "plugins": [
+      "expo-dev-client",
       [
         "expo-splash-screen",
         {

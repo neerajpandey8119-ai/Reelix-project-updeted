@@ -11,6 +11,9 @@ web-build/
 apps/mobile/android/
 apps/mobile/ios/
 
+# local Expo module build output
+apps/mobile/modules/*/android/build/
+
 # build artefacts
 coverage/
 *.tsbuildinfo

@@ -1,0 +1,30 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'expo.modules.reelixexport'
+version = '0.1.0'
+
+android {
+  namespace 'expo.modules.reelixexport'
+
+  defaultConfig {
+    versionCode 1
+    versionName '0.1.0'
+  }
+
+  lint {
+    abortOnError false
+    disable 'UnsafeOptInUsageError'
+  }
+}
+
+dependencies {
+  // Media3 Transformer renders the same timeline the editor previews. The app
+  // also ships expo-video (Media3 1.9.x); Gradle resolves to this newer version.
+  def media3Version = '1.11.1'
+  implementation "androidx.media3:media3-transformer:${media3Version}"
+  implementation "androidx.media3:media3-effect:${media3Version}"
+  implementation "androidx.media3:media3-common:${media3Version}"
+}

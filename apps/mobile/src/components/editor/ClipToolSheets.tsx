@@ -131,7 +131,7 @@ export function FilterSheet({
     <BottomSheet
       visible={visible}
       title="Filters"
-      subtitle="Preview approximation until native colour grading lands"
+      subtitle="The stage previews an approximation; the export applies the real filter"
       onClose={onClose}
     >
       <View style={styles.filterGrid}>
@@ -290,7 +290,8 @@ export function TransitionSheet({
       {clip ? (
         <AppText variant="caption" color={colors.textFaint} style={styles.note}>
           Transitions play for 0.45 s when this clip starts. The frame preview
-          updates as you scrub; the native exporter will bake them in at Step 4.
+          updates as you scrub; the native exporter bakes the same effect into
+          the exported video.
         </AppText>
       ) : null}
     </BottomSheet>

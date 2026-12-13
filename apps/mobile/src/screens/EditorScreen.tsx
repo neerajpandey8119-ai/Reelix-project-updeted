@@ -48,6 +48,7 @@ import {
   TrimSheet,
 } from '../components/editor/ClipToolSheets';
 import { EditorToolbar, type EditorTool } from '../components/editor/EditorToolbar';
+import { ExportSheet } from '../components/editor/ExportSheet';
 import { MusicSheet } from '../components/editor/MusicSheet';
 import { PreviewStage } from '../components/editor/PreviewStage';
 import { TextToolSheet } from '../components/editor/TextToolSheet';
@@ -61,7 +62,7 @@ import { useSaveStatusStore } from '../stores/saveStatusStore';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Editor'>;
 
-type SheetKey = 'text' | 'music' | 'speed' | 'filter' | 'crop' | 'trim' | 'transition' | 'ai' | 'ratio';
+type SheetKey = 'text' | 'music' | 'speed' | 'filter' | 'crop' | 'trim' | 'transition' | 'ai' | 'ratio' | 'export';
 
 interface HistoryState {
   past: Timeline[];
@@ -537,13 +538,7 @@ export function EditorScreen({ navigation, route }: Props) {
 
   const onExport = () => {
     playback.pause();
-    Alert.alert(
-      'Export',
-      `${timeline.clips.length} ${timeline.clips.length === 1 ? 'clip' : 'clips'} · ${formatDuration(
-        timeline.durationMs,
-      )} · ${timeline.aspectRatio}\n\n1080p export, progress and “save to gallery” arrive in Step 4.`,
-      [{ text: 'Got it' }],
-    );
+    openSheet('export');
   };
 
   if (!draft) {
@@ -799,6 +794,14 @@ export function EditorScreen({ navigation, route }: Props) {
         aspectRatio={timeline.aspectRatio}
         onClose={closeSheet}
         onSelect={setAspectRatio}
+      />
+
+      <ExportSheet
+        visible={sheet === 'export'}
+        title={draft.title}
+        timeline={timeline}
+        mediaById={mediaById}
+        onClose={closeSheet}
       />
     </SafeAreaView>
   );
