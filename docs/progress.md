@@ -387,10 +387,11 @@ frame rate, quality) and the profile/settings screens.
 
 - **Music playback** (`apps/mobile/src/editor/useMusicPlayback.ts`): the
   soundtrack on the timeline plays during preview, synced to the wall-clock
-  playhead via `expo-av`. Library tracks use a bundled stand-in WAV
-  (`apps/mobile/assets/audio/demo-music.wav`); device imports play their own
-  URI. Volume + mute from the transport bar are applied to the soundtrack, and
-  large playhead seeks are corrected by repositioning the track.
+  playhead via `expo-audio` (SDK 58's audio module). Library tracks use a
+  bundled stand-in WAV (`apps/mobile/src/assets/audio/demo-music.wav`); device
+  imports play their own URI. Volume + mute from the transport bar are applied
+  to the soundtrack, and large playhead seeks are corrected by repositioning
+  the track.
 - **Music sheet** (`apps/mobile/src/components/editor/MusicSheet.tsx`): shows a
   "Playing in preview" chip when the timeline is playing and a Volume slider
   that commits to the timeline store.
@@ -407,8 +408,11 @@ frame rate, quality) and the profile/settings screens.
   guest badge and sign-out; Settings shows export defaults, version, terms,
   privacy and about. Reachable from the Home profile tab and registered in the
   navigator.
-- `expo-av` registered in `app.json` plugins and native modules regenerated via
-  `expo prebuild`; dev client APK rebuilt with `expo-av` included.
+- `expo-audio` registered in `app.json` plugins and autolinked into the dev
+  client APK. It replaced `expo-av`, whose native library failed to load against
+  RN 0.88 (`jsi::Value::asObject` symbol mismatch) and crashed the app at
+  startup. The plugin config disables recording permissions and background
+  playback, which the editor preview does not need.
 
 ### Verified
 
@@ -417,11 +421,31 @@ frame rate, quality) and the profile/settings screens.
   `android/gradle.properties`: `-Xmx1536m`, `parallel=false`, `workers.max=2`).
 - App boots on the Pixel 6 emulator with `emulator -memory 2048 -qemu -m 2048`
   (API 37 forces 4 GB otherwise); drafts rehydrate from AsyncStorage.
-- Music plays back in sync with the preview playhead; volume slider commits to
-  the timeline; settings persist across navigation.
+- Music plays back with the preview: `dumpsys audio` shows the app's
+  `AudioTrack` (expo-audio) reaching `event:started`, and the sheet's
+  "● Playing in preview" chip stays visible while the transport runs.
+- The music sheet no longer pauses preview on open, so the soundtrack is
+  audible while the sheet is up. Dragging the volume slider moves the fill and
+  thumb and the new level survives closing/reopening the sheet (committed to
+  `useTimelineStore`).
+- Mute preview flips to "Unmute preview" and sends mute to both the clip player
+  and the soundtrack (`player.muted` + zero client volume on the AudioTrack).
+  Unmuting restores the labels. Preview mixing uses
+  `audioMixingMode = 'mixWithOthers'`; without it the video and music players
+  kept stealing audio focus from each other and the music stopped.
+- Export settings persist across a full app restart (set 4K / 60 fps / High,
+  force-stop, relaunch → still shown) and the export sheet reflects them in its
+  summary. Settings are reachable from Profile → App settings.
+- Profile → Sign out shows the confirmation dialog; confirming returns to the
+  login screen with "Not signed in" → "Continue as guest" restores Home and the
+  drafts are still listed (they stay on the device).
 
 ### Notes / follow-ups
 
+- The music sheet's volume row originally reused the track-row style, which
+  stretched the current-soundtrack card until the library list disappeared. It
+  now has a dedicated `sliderTrack` style and a fixed card layout; the pan
+  responder reads width/location from refs so it no longer goes stale.
 - Mixing the soundtrack into the exported MP4 (native render preserves each
   clip's own audio only) lands in a later step, as does the iOS AVFoundation
   renderer.

@@ -250,6 +250,13 @@ export function EditorScreen({ navigation, route }: Props) {
     [playback],
   );
 
+  // Music is different: keep the preview running so the selected soundtrack is
+  // audible while the sheet is open (the sheet shows a "Playing in preview"
+  // chip and a live volume slider).
+  const openMusic = useCallback(() => {
+    setSheet('music');
+  }, []);
+
   const selectClip = useCallback(
     (id: string) => {
       setSelectedClipId(id);
@@ -539,7 +546,7 @@ export function EditorScreen({ navigation, route }: Props) {
           openText();
           break;
         case 'music':
-          openSheet('music');
+          openMusic();
           break;
         case 'speed':
           openSheet('speed');
@@ -555,7 +562,7 @@ export function EditorScreen({ navigation, route }: Props) {
           break;
       }
     },
-    [handleSplit, openSheet, openText, openTrim, selectedClip],
+    [handleSplit, openMusic, openSheet, openText, openTrim, selectedClip],
   );
 
   const splitTarget = selectedClip ?? clipAtTime(timeline.clips, playheadMs);
@@ -733,7 +740,7 @@ export function EditorScreen({ navigation, route }: Props) {
           setSelectedAudioId(audioTrack?.id ?? null);
           setSelectedClipId(null);
           setSelectedTextId(null);
-          openSheet('music');
+          openMusic();
         }}
         onTrimClip={openTrim}
         onReorderClip={reorderClip}
@@ -767,6 +774,7 @@ export function EditorScreen({ navigation, route }: Props) {
         existing={audioTrack}
         volume={musicVolume}
         onVolumeChange={setMusicVolume}
+        isPlaying={isPlaying}
         onClose={closeSheet}
         onUse={selectMusic}
         onRemove={removeMusic}

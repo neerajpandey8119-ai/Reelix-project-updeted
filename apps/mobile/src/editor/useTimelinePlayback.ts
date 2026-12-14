@@ -32,7 +32,9 @@ export function useTimelinePlayback({ timeline, mediaById }: Args) {
     instance.timeUpdateEventInterval = 0;
     instance.loop = false;
     instance.muted = false;
-    instance.audioMixingMode = 'auto';
+    // Mix with the soundtrack player instead of taking exclusive audio focus;
+    // otherwise the two players interrupt each other during preview.
+    instance.audioMixingMode = 'mixWithOthers';
   });
 
   const [playheadMs, setPlayheadMs] = useState(0);

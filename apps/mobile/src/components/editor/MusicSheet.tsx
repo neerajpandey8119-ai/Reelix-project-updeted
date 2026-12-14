@@ -92,37 +92,40 @@ export function MusicSheet({
     >
       {existing ? (
         <View style={styles.current}>
-          <View style={[styles.art, { backgroundColor: 'rgba(56, 217, 150, 0.16)' }]}>
-            <Ionicons name="musical-notes" size={18} color={colors.success} />
-          </View>
-          <View style={styles.currentMeta}>
-            <AppText variant="bodySmall" color={colors.text} style={styles.currentTitle}>
-              {existing.title}
-            </AppText>
-            <AppText variant="caption" color={colors.textFaint}>
-              {existing.artist} · starts at {formatDuration(existing.startMs)}
-            </AppText>
-            {isPlaying ? (
-              <AppText variant="caption" color={colors.success} style={styles.playingChip}>
-                ● Playing in preview
+          <View style={styles.currentTop}>
+            <View style={[styles.art, { backgroundColor: 'rgba(56, 217, 150, 0.16)' }]}>
+              <Ionicons name="musical-notes" size={18} color={colors.success} />
+            </View>
+            <View style={styles.currentMeta}>
+              <AppText variant="bodySmall" color={colors.text} style={styles.currentTitle}>
+                {existing.title}
               </AppText>
-            ) : null}
+              <AppText variant="caption" color={colors.textFaint}>
+                {existing.artist} · starts at {formatDuration(existing.startMs)}
+              </AppText>
+              {isPlaying ? (
+                <AppText variant="caption" color={colors.success} style={styles.playingChip}>
+                  ● Playing in preview
+                </AppText>
+              ) : null}
+            </View>
+
+            <Pressable
+              onPress={onRemove}
+              accessibilityRole="button"
+              accessibilityLabel="Remove soundtrack"
+              style={({ pressed }) => [styles.remove, pressed && styles.pressed]}
+            >
+              <Ionicons name="trash-outline" size={17} color={colors.danger} />
+            </Pressable>
           </View>
+
           {volume != null && onVolumeChange ? (
             <View style={styles.volumeRow}>
               <AppText variant="caption" color={colors.textFaint}>Volume</AppText>
               <VolumeSlider value={volume} onChange={onVolumeChange} />
             </View>
           ) : null}
-
-          <Pressable
-            onPress={onRemove}
-            accessibilityRole="button"
-            accessibilityLabel="Remove soundtrack"
-            style={({ pressed }) => [styles.remove, pressed && styles.pressed]}
-          >
-            <Ionicons name="trash-outline" size={17} color={colors.danger} />
-          </Pressable>
         </View>
       ) : null}
 
@@ -243,21 +246,35 @@ export function MusicSheet({
  */
 function VolumeSlider({ value, onChange }: { value: number; onChange: (v: number) => void }) {
   const [trackWidth, setTrackWidth] = useState(0);
-  const startValueRef = useRef(value);
+  const trackWidthRef = useRef(0);
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
 
+  const setWidth = (width: number) => {
+    trackWidthRef.current = width;
+    setTrackWidth(width);
+  };
+
+  // The responder is created once, so read the live width/handler through refs.
   const panResponder = useRef(
     PanResponder.create({
       onStartShouldSetPanResponder: () => true,
-      onPanResponderGrant: () => {
-        startValueRef.current = value;
+      onMoveShouldSetPanResponder: () => true,
+      onPanResponderGrant: (event) => {
+        updateFromTouch(event.nativeEvent.locationX);
       },
-      onPanResponderMove: (_e, gesture) => {
-        if (trackWidth <= 0) return;
-        const fraction = clamp(startValueRef.current + gesture.moveX / trackWidth, 0, 1);
-        onChange(Math.round(fraction * 100) / 100);
+      onPanResponderMove: (event) => {
+        updateFromTouch(event.nativeEvent.locationX);
       },
     }),
   ).current;
+
+  function updateFromTouch(x: number) {
+    const width = trackWidthRef.current;
+    if (width <= 0) return;
+    const fraction = clamp(x / width, 0, 1);
+    onChangeRef.current(Math.round(fraction * 100) / 100);
+  }
 
   const thumbLeft = Math.max(0, Math.min(1, value)) * trackWidth;
   const fillPct = Math.max(0, Math.min(1, value)) * 100;
@@ -265,8 +282,8 @@ function VolumeSlider({ value, onChange }: { value: number; onChange: (v: number
   return (
     <View style={styles.sliderWrap}>
       <View
-        style={styles.track}
-        onLayout={(e) => setTrackWidth(e.nativeEvent.layout.width)}
+        style={styles.sliderTrack}
+        onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
         {...panResponder.panHandlers}
       >
         <View style={[styles.sliderFill, { width: `${fillPct}%` }]} />
@@ -278,15 +295,17 @@ function VolumeSlider({ value, onChange }: { value: number; onChange: (v: number
 
 const styles = StyleSheet.create({
   current: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
     padding: spacing.sm,
     borderRadius: radii.md,
     backgroundColor: 'rgba(56, 217, 150, 0.07)',
     borderWidth: 1,
     borderColor: 'rgba(56, 217, 150, 0.28)',
     marginBottom: spacing.sm,
+  },
+  currentTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
   },
   currentMeta: {
     flex: 1,
@@ -433,10 +452,10 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceHigh,
     borderWidth: 1,
     borderColor: colors.border,
-    overflow: 'hidden',
   },
   sliderFill: {
     height: '100%',
+    borderRadius: 3,
     backgroundColor: colors.primary,
   },
   sliderThumb: {

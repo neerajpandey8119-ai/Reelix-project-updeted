@@ -16,7 +16,6 @@
     },
     "plugins": [
       "expo-dev-client",
-      "expo-av",
       [
         "expo-splash-screen",
         {
@@ -32,7 +31,19 @@
         {
           "photosPermission": "Reelix needs access to your photos and videos so you can import them into a project.",
           "savePhotosPermission": "Reelix saves your exported videos and photos to your gallery.",
-          "granularPermissions": ["photo", "video"]
+          "granularPermissions": [
+            "photo",
+            "video"
+          ]
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "enableBackgroundPlayback": false,
+          "enableBackgroundRecording": false
         }
       ]
     ]

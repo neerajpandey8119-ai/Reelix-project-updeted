@@ -73,9 +73,12 @@ land in Step 5.
 ## What Step 5 contains
 
 - **Music playback:** the soundtrack on the timeline now plays during preview,
-  synced to the wall-clock playhead via `expo-av`. Volume and mute are applied
-  to the soundtrack; library tracks use a bundled stand-in until the client's
-  licensed audio assets arrive (Phase 1), and device imports play their own URI.
+  synced to the wall-clock playhead via `expo-audio`. Volume and mute are applied
+  to the soundtrack, and opening the music sheet keeps the preview running so its
+  "● Playing in preview" chip and volume slider stay live. Clip audio and the
+  soundtrack mix (`mixWithOthers`) instead of interrupting each other. Library
+  tracks use a bundled stand-in until the client's licensed audio assets arrive
+  (Phase 1), and device imports play their own URI.
 - **Export settings:** resolution (720p / 1080p / 4K), frame rate (24 / 30 / 60
   fps) and quality (draft / standard / high) pickers, persisted across sessions
   and threaded into the export plan via `buildExportPlan(timeline, media,
