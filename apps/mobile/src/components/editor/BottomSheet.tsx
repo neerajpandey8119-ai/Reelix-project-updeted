@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 import {
   KeyboardAvoidingView,
   Modal,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -10,7 +9,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, fontFamily, radii, spacing } from '@reelix/shared';
+import { colors, radii, spacing } from '@reelix/shared';
 
 import { AppText } from '../AppText';
 
@@ -53,10 +52,7 @@ export function BottomSheet({
           accessibilityLabel="Close panel"
         />
 
-        <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          style={styles.keyboard}
-        >
+        <KeyboardAvoidingView behavior="padding" style={styles.keyboard}>
           <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
             <View style={styles.handle} />
 

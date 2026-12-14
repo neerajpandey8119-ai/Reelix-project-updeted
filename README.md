@@ -4,7 +4,7 @@ Video editor for Android and iOS, with a companion website and admin panel.
 Built from the Reelix product & technical specification (Dec 2026) and the
 14-screen demo UI.
 
-**Current status: Phase 0 · Step 5 complete (music playback, export settings, profile & settings UI).**
+**Current status: Phase 0 - Step 6 complete (polish, low-end pass, test APK build).**
 
 ## Repo layout
 
@@ -93,6 +93,21 @@ land in Step 5.
 Not in Step 5 (by design): mixing the soundtrack into the exported MP4 (the
 native render preserves each clip's own audio; music export lands later), 4K
 rendering on low-end devices, and the iOS AVFoundation renderer.
+
+## What Step 6 contains
+
+- **Low-end layout pass (360×800 / 720×1600@320 emulator override):** checked
+  Home, editor, music sheet, text editor and export/settings flows at small
+  logical size.
+- **Keyboard overlap fix:** editor bottom sheets (`BottomSheet`) now use
+  `KeyboardAvoidingView behavior="padding"` on Android too, so the music search
+  and text fields stay above the IME instead of hiding behind it.
+- **Test APK build:** release APK built with Gradle (`assembleRelease`,
+  debug-signed for testing). For client review on real phones build
+  `arm64-v8a`/`armeabi-v7a`; the x86_64 build is for the emulator.
+
+Not in Step 6 (by design): soundtrack mixed into exported MP4, iOS AVFoundation
+renderer, Play-store signing/release pipeline, and real-device 4K validation.
 
 ## What Step 3 contains
 
@@ -191,7 +206,7 @@ native playback (Step 2), native export (Step 4), AI, cloud, web editor.
 | 3 ✅ | Editor polish: drag-to-reorder, pinch/zoom timeline, richer transitions |
 | 4 ✅ | Native 1080p export + progress + save to gallery (benchmark on 3 GB device) |
 | 5 ✅ | Licensed music playback, export settings/done, profile & settings UI |
-| 6 | Polish, low-end test pass, test APK for client review |
+| 6 ✅ | Polish, low-end test pass, test APK for client review |
 | Phase 1 | Firebase auth, RevenueCat, 4K, Next.js site + admin, NestJS backend |
 | Phase 2 | AI tools, templates, cloud sync, lite web editor |
 

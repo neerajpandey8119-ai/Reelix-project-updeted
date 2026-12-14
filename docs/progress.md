@@ -450,3 +450,42 @@ frame rate, quality) and the profile/settings screens.
   clip's own audio only) lands in a later step, as does the iOS AVFoundation
   renderer.
 - 4K rendering is accepted by the plan but not yet validated on-device.
+
+## 2026-12-14 — Phase 0 · Step 6 complete
+
+### Delivered
+
+- **Low-end layout pass (emulator, constrained):** ran the app on the Pixel 6
+  AVD with a small-display override (720x1600px @ 320dpi, ~360x800dp) and the
+  existing 2 GB guest-memory launch (-memory 2048 -qemu -m 2048). Walked Home,
+  editor, music sheet, text sheet, and export/settings surfaces.
+- **Keyboard overlap fix (real bug found in pass):**
+  pps/mobile/src/components/editor/BottomSheet.tsx now uses
+  KeyboardAvoidingView behavior="padding" on Android as well as iOS. Before
+  the fix, opening the Music sheet search (or text input) with the IME up hid
+  the field behind the keyboard; after the fix the sheet content stays above the
+  IME. Unused Platform/ontFamily imports removed.
+- **Test APK build:** release APK built with Gradle (:app:assembleRelease,
+  -PreactNativeArchitectures=x86_64, debug signing for test distribution).
+  Output: pps/mobile/android/app/build/outputs/apk/release/app-release.apk
+  (42,714,786 bytes / ~40.7 MB, 2026-12-14 14:07:58).
+
+### Verified
+
+- 
+pm run typecheck passes in all workspaces.
+- Small-display emulator pass: Home/editor/music/text surfaces render; music
+  search field remains visible above the Android IME after the BottomSheet fix.
+- Release Gradle build: BUILD SUCCESSFUL (823 tasks).
+
+### Notes / follow-ups
+
+- The built release APK is **x86_64** (emulator ABI). For a real-device client
+  review APK build with device ABIs, e.g.:
+  cd apps/mobile/android; .\gradlew.bat :app:assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
+  (use the same GRADLE_USER_HOME/ANDROID_HOME D: paths on this machine).
+- Release APK was not installed/launched on-device in this session; smoke it on
+  a real low-end Android before sharing with the client.
+- Still pending after Step 6: mix soundtrack into exported MP4; iOS AVFoundation
+  renderer; validate 4K export on-device; replace bundled demo WAV with licensed
+  assets (Phase 1); production signing/release pipeline.
