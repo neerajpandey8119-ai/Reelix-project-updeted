@@ -7,7 +7,7 @@
  * not need to know about the draft document or the design system.
  */
 
-import { TRANSITION_DURATION_MS, clipSpeed } from './timeline';
+import { MIN_CLIP_DURATION_MS, TRANSITION_DURATION_MS, clipSpeed } from './timeline';
 import {
   exportResolutionFor,
   DEFAULT_EXPORT_SETTINGS,
@@ -244,7 +244,26 @@ export function buildExportPlan(
   const durationMs = clips.reduce((max, clip) => Math.max(max, clip.endMs), 0);
 
   const texts = (timeline.texts ?? [])
-    .filter((text) => text.endMs > text.startMs && text.startMs < durationMs)
+    .map((text) => {
+      // If an overlay starts at/after the rendered video end (e.g. the user
+      // added it with the playhead at the end), pull it back so it renders over
+      // the final frames instead of being dropped from export.
+      if (durationMs > 0 && text.startMs >= durationMs) {
+        const lengthMs = Math.max(
+          MIN_CLIP_DURATION_MS,
+          Math.min(text.endMs - text.startMs, durationMs),
+        );
+        const endMs = durationMs;
+        return { ...text, startMs: Math.max(0, endMs - lengthMs), endMs };
+      }
+      // Keep overlays inside the rendered range; the composition ends at the
+      // last clip, so anything beyond it would never be drawn.
+      if (durationMs > 0 && text.endMs > durationMs) {
+        return { ...text, endMs: durationMs };
+      }
+      return text;
+    })
+    .filter((text) => text.endMs > text.startMs && text.startMs < durationMs && text.endMs > 0)
     .map((text) => toExportText(text, dims.width));
 
   return {

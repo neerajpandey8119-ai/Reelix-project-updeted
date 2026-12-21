@@ -73,9 +73,16 @@ export function SettingsScreen({ navigation }: Props) {
   const handleSignOut = useCallback(() => {
     Alert.alert('Sign out?', 'Drafts stay on this device.', [
       { text: 'Keep signed in', style: 'cancel' },
-      { text: 'Sign out', style: 'destructive', onPress: signOut },
+      {
+        text: 'Sign out',
+        style: 'destructive',
+        onPress: () => {
+          signOut();
+          navigation.reset({ index: 0, routes: [{ name: 'Login' }] });
+        },
+      },
     ]);
-  }, [signOut]);
+  }, [navigation, signOut]);
 
   const showAlert = useCallback((title: string, body: string) => {
     Alert.alert(title, body, [{ text: 'OK', style: 'cancel' }]);

@@ -51,6 +51,12 @@ export function HomeScreen({ navigation, route }: Props) {
     return () => clearInterval(timer);
   }, []);
 
+  useEffect(() => {
+    if (!user) {
+      navigation.reset({ index: 0, routes: [{ name: 'Login' }] });
+    }
+  }, [navigation, user]);
+
   const now = Date.now();
   const sortedDrafts = useMemo(() => sortDrafts(drafts).slice(0, 4), [drafts]);
   const createdDraft = createdDraftId

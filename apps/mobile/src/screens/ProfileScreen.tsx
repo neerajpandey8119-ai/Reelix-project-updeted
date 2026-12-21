@@ -21,12 +21,23 @@ export function ProfileScreen({ navigation }: Props) {
   const user = useSessionStore((state) => state.user);
   const signOut = useSessionStore((state) => state.signOut);
 
+  const goToLogin = useCallback(() => {
+    navigation.reset({ index: 0, routes: [{ name: 'Login' }] });
+  }, [navigation]);
+
   const handleSignOut = useCallback(() => {
     Alert.alert('Sign out?', 'Drafts stay on this device.', [
       { text: 'Keep signed in', style: 'cancel' },
-      { text: 'Sign out', style: 'destructive', onPress: signOut },
+      {
+        text: 'Sign out',
+        style: 'destructive',
+        onPress: () => {
+          signOut();
+          goToLogin();
+        },
+      },
     ]);
-  }, [signOut]);
+  }, [goToLogin, signOut]);
 
   const openSettings = useCallback(() => {
     navigation.navigate('Settings');
@@ -40,7 +51,7 @@ export function ProfileScreen({ navigation }: Props) {
           <AppText variant="h3" style={styles.missingTitle}>
             Not signed in
           </AppText>
-          <Button label="Back to Home" onPress={() => navigation.goBack()} />
+          <Button label="Back to Home" onPress={goToLogin} />
         </View>
       </SafeAreaView>
     );
@@ -50,7 +61,13 @@ export function ProfileScreen({ navigation }: Props) {
     <SafeAreaView style={styles.safe} edges={['top']}>
       <View style={styles.header}>
         <Pressable
-          onPress={() => navigation.goBack()}
+          onPress={() => {
+            if (navigation.canGoBack()) {
+              navigation.goBack();
+              return;
+            }
+            navigation.reset({ index: 0, routes: [{ name: 'Home' }] });
+          }}
           accessibilityRole="button"
           accessibilityLabel="Back to Home"
           hitSlop={8}
@@ -149,7 +166,13 @@ export function ProfileScreen({ navigation }: Props) {
           </AppText>
 
           <Pressable
-            onPress={() => navigation.goBack()}
+            onPress={() => {
+              if (navigation.canGoBack()) {
+                navigation.goBack();
+                return;
+              }
+              navigation.reset({ index: 0, routes: [{ name: 'Home' }] });
+            }}
             accessibilityRole="button"
             accessibilityLabel="Back to Home"
             style={styles.row}

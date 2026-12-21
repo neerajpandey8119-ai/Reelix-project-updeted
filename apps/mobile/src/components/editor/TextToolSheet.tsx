@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import {
   Pressable,
@@ -64,19 +64,37 @@ export function TextToolSheet({
   onDelete,
 }: Props) {
   const [draft, setDraft] = useState<TimelineText | null>(null);
+  const inputRef = useRef<any>(null);
+  const shouldSelectDefaultRef = useRef(false);
 
   useEffect(() => {
     if (!visible) {
       setDraft(null);
+      shouldSelectDefaultRef.current = false;
       return;
     }
 
-    setDraft(
-      initial
-        ? { ...initial }
-        : createTextOverlay({ startMs: Math.max(0, playheadMs) }),
-    );
+    const next = initial
+      ? { ...initial }
+      : createTextOverlay({ startMs: Math.max(0, playheadMs) });
+    // New overlays start with the default label; select it so typing replaces it.
+    shouldSelectDefaultRef.current = !initial;
+    setDraft(next);
   }, [visible, initial, playheadMs]);
+
+  useEffect(() => {
+    if (!visible || !draft || !shouldSelectDefaultRef.current) return;
+    // autoFocus opens the keyboard; explicitly select the default text so the
+    // first keystroke replaces it (Android does not always select on autoFocus).
+    const id = setTimeout(() => {
+      inputRef.current?.focus();
+      inputRef.current?.setNativeProps?.({
+        selection: { start: 0, end: draft.text.length },
+      });
+    }, 60);
+    shouldSelectDefaultRef.current = false;
+    return () => clearTimeout(id);
+  }, [visible, draft]);
 
   useEffect(() => {
     if (visible) onPreview(draft);
@@ -101,6 +119,7 @@ export function TextToolSheet({
   const isEditing = Boolean(initial);
   const canSave = draft.text.trim().length > 0;
   const durationMs = Math.max(0, draft.endMs - draft.startMs);
+  const isDefaultText = draft.text.trim().toLowerCase() === 'your text';
 
   return (
     <BottomSheet
@@ -130,11 +149,25 @@ export function TextToolSheet({
       }
     >
       <TextInput
+        ref={inputRef}
         value={draft.text}
         onChangeText={(text) => patch({ text })}
+        onFocus={() => {
+          // When a default/untouched label is focused, select all so typing
+          // replaces it immediately (no manual delete).
+          if (isDefaultText) {
+            // Defer so Android applies selection after focus is established.
+            setTimeout(() => {
+              inputRef.current?.setNativeProps?.({
+                selection: { start: 0, end: draft.text.length },
+              });
+            }, 0);
+          }
+        }}
         placeholder="Type a title…"
         placeholderTextColor={colors.textFaint}
         selectionColor={colors.primary}
+        selectTextOnFocus={isDefaultText}
         maxLength={160}
         multiline
         autoFocus
